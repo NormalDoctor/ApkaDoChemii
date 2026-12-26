@@ -41,6 +41,7 @@ body.skupienie #nawigacja{display:none}body.skupienie{padding-bottom:calc(96px +
 /* listy */
 .lista{list-style:none;margin:0;padding:0;border-top:1px solid var(--linia)}.lista>li{border-bottom:1px solid var(--linia)}.lista a,.lista .w{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:12px 2px;text-decoration:none;min-height:48px}.lista .pr{color:var(--dim);white-space:nowrap}
 .lista a:hover b{text-decoration:underline}
+@media(min-width:660px){.uklad{grid-template-columns:repeat(5,1fr)}}
 /* treść lekcji */
 .tresc h2:first-child{margin-top:6px}.tresc ul,.tresc ol{margin:0 0 14px;padding-left:24px}.tresc li{margin:5px 0}.tresc li::marker{color:var(--dim)}
 .tab{overflow-x:auto;margin:12px 0 16px}table{border-collapse:collapse;width:100%;font-size:15.5px;line-height:1.35}th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--linia);vertical-align:top}th{font-weight:600;border-bottom:1.5px solid var(--ink)}

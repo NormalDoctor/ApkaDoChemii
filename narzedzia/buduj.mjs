@@ -115,7 +115,7 @@ export function zadania(txt, pref) {
     if (!wyj.trim()) blad('brak wyjaśnienia');
     z.w = bloki(wyj); if (!z.q) blad('brak treści');
     // surowa treść do promptu
-    z.src = tresc.join('\n').replace(/^%%.*$/gm, '[rysunek]').replace(/\{([^{}]*\|[^{}]*)\}/g, (_, o) => '(' + o.replace(/\*/g, '').split('|').join(' / ') + ')').trim(); z.odp = wyj.trim();
+    z.src = tresc.join('\n').replace(/^%%.*$/gm, '[rysunek]').replace(/\{([^{}]*\|[^{}]*)\}/g, (_, o) => '(' + o.replace(/\*/g, '').split('|').join(' / ') + ')').trim(); z.odp = wyj.replace(/^%%.*$/gm, '[rysunek]').trim();
     out.push(z);
   });
   return out;
