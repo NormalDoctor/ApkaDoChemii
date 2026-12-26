@@ -9,7 +9,7 @@ const ustaw = (st, x = {}) => { info = { ...info, st, ...x }; sl.forEach(f => f(
 const ALF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const nowyKod = () => { const a = crypto.getRandomValues(new Uint8Array(25)); return [...a].map((x, i) => ALF[x % 32] + (i % 5 === 4 && i < 24 ? '-' : '')).join(''); };
 const czysty = k => k.toUpperCase().replace(/[^A-Z0-9]/g, '');
-export function polaczKodem(k) { const c = czysty(k); if (c.length < 20) return false; LS.set(K, c.match(/.{1,5}/g).join('-')); LS.del(K + '.v'); synchronizuj(true); return true; }
+export function polaczKodem(k) { const c = czysty(k.match(/kod=([A-Za-z0-9-]+)/)?.[1] || k); if (c.length < 20) return false; LS.set(K, c.match(/.{1,5}/g).join('-')); LS.del(K + '.v'); synchronizuj(true); return true; }
 export function rozlacz() { LS.del(K); ustaw('brak'); }
 const adres = () => `${BAZA}/projects/${firebaseConfig?.projectId || 'test'}/databases/(default)/documents/postep/${czysty(kod())}?key=${firebaseConfig?.apiKey || 'x'}`;
 // zapis o stałej kolejności kluczy, żeby dwa urządzenia nie nadpisywały się bez potrzeby

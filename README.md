@@ -6,6 +6,8 @@ Aplikacja offline do nauki przed etapem rejonowym konkursu chemicznego (woj. maz
 
 Strona działa z GitHub Pages: **Settings → Pages → Deploy from a branch → `main` / root**. Otwórz ją raz z internetem, a potem dodaj do ekranu głównego (telefon) albo zainstaluj z paska adresu (Chrome, Edge). Od tej chwili działa offline.
 
+Na iPhonie najpierw dodaj ikonę (Safari → Udostępnij → Do ekranu początkowego), a dopiero potem zacznij naukę. Aplikacja z ikony i Safari mają na iPhonie osobną pamięć, więc postęp z jednej nie widać w drugiej.
+
 Lokalnie: `python3 -m http.server` w katalogu repo i `http://localhost:8000`.
 
 ## Synchronizacja telefonu z laptopem
@@ -13,7 +15,8 @@ Lokalnie: `python3 -m http.server` w katalogu repo i `http://localhost:8000`.
 1. W konsoli Firebase utwórz projekt i bazę Firestore w trybie produkcyjnym.
 2. W zakładce Rules wklej zawartość `firestore.rules`.
 3. Dodaj aplikację webową i wklej jej `firebaseConfig` do `konfiguracja.js`.
-4. W aplikacji: Postęp → Utwórz kod, a na drugim urządzeniu wpisz ten sam kod.
+4. Uruchom `npm run buduj` i wypchnij zmiany, żeby zainstalowane aplikacje pobrały nową wersję.
+5. W aplikacji: Postęp → Utwórz kod, a na drugim urządzeniu wpisz ten sam kod.
 
 Kod synchronizacji nie trafia do repozytorium. Bez Firebase postęp można przenieść ręcznie: Postęp → Przenieś postęp ręcznie.
 

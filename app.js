@@ -17,12 +17,21 @@ const kafelek = (t, duzy) => { const p = P.opanowanie(t), at = { 'data-p': P.poz
 const skala = () => h('div', {}, h('div.skala', { 'aria-hidden': 'true' }, [['#C9372C', '1%'], ['#EE8A1D', '25%'], ['#F3C81C', '45%'], ['#37802F', '60%'], ['#177F7A', '75%'], ['#2467B3', '85%, próg'], ['#5A3A93', '100%']].map(([c, n]) => h('span', {}, h('i', { style: 'background:' + c }), n))), h('p.maly.dim', {}, 'Kolor kafelka to opanowanie tematu, jak na papierku wskaźnikowym. Biały temat jeszcze czeka.'));
 const uklad = e => h('div.uklad', {}, T.tematy.filter(t => t.etap === e).map(t => kafelek(t)));
 
+// --- zachęta do instalacji: znika po instalacji albo po ukryciu ---
+let instaluj = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); instaluj = e; const x = $('#instalacja'); if (x) x.replaceWith(instalacja() || ''); });
+function instalacja() {
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone || P.LS.get('chemia.inst')) return null;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const ukryj = () => { P.LS.set('chemia.inst', '1'); $('#instalacja')?.remove(); };
+  return h('aside.zap', { id: 'instalacja', style: 'margin-top:20px' }, h('p', {}, h('b', {}, 'Zainstaluj aplikację, żeby działała bez internetu. '), ios ? 'W Safari stuknij „Udostępnij”, a potem „Do ekranu początkowego”. Ucz się z ikony, bo na iPhonie postęp z ikony i z Safari zapisuje się osobno.' : instaluj ? 'Dostanie własną ikonę na ekranie.' : 'W menu przeglądarki wybierz „Zainstaluj aplikację” albo „Dodaj do ekranu głównego”.'),
+    h('div.rzad', { style: 'margin:0' }, instaluj ? h('button.btn.gl', { onclick: async () => { instaluj.prompt(); const w = await instaluj.userChoice.catch(() => null); if (w?.outcome === 'accepted') ukryj(); } }, 'Zainstaluj') : null, h('button.btn.pod', { onclick: ukryj }, instaluj ? 'Nie teraz' : 'Ukryj')));
+}
 function dzis() {
   const D = P.dniDoKonkursu(), plan = P.planDnia(T.tematy, T.egz.length), zr = P.dzisZrobione();
   const w = (t, o, href, b, ok) => h('li' + (ok ? '.ok' : ''), {}, h('div', {}, h('div.t', {}, t), h('div.o', { html: o })), h('a.btn' + (ok ? '.pod' : '.gl'), { href }, b));
   return h('div', {}, h('h1', {}, D > 1 ? `Do rejonowego zostało ${odm(D, 'dzień', 'dni', 'dni')}` : D === 1 ? 'Jutro etap rejonowy' : D === 0 ? 'Dziś etap rejonowy' : 'Po etapie rejonowym'),
     h('p.dim', { style: 'margin:6px 0 0' }, D >= 0 ? 'Wtorek, 12 stycznia, godzina 11:00' : 'Tematy i egzaminy zostają do powtórek.'),
-    h('h2', {}, 'Plan na dziś'), zr ? h('p.dim', { style: 'margin:-4px 0 0' }, `Rozwiązane dziś: ${odm(zr, 'zadanie', 'zadania', 'zadań')}`) : null,
+    instalacja(), h('h2', {}, 'Plan na dziś'), zr ? h('p.dim', { style: 'margin:-4px 0 0' }, `Rozwiązane dziś: ${odm(zr, 'zadanie', 'zadania', 'zadań')}`) : null,
     h('ol.plan', {}, plan.map(p => p.typ === 'diag' ? w('Test diagnostyczny', '25 krótkich zadań, około 30 minut. Ustawi kolejność tematów.', '#/test', 'Zacznij')
       : p.typ === 'pow' ? w('Powtórka', `${odm(p.ile, 'zadanie', 'zadania', 'zadań')} do odświeżenia`, '#/powtorka', 'Powtórz')
       : p.typ === 'egz' ? w(`Próbny egzamin ${p.nr}`, '90 minut, 40 punktów', `#/egzamin/${p.nr}`, 'Otwórz')
@@ -96,7 +105,7 @@ function urzadzenia() {
   if (!Sync.dostepna()) return h('div', { id: 'urz' }, h('p', {}, 'Automatyczna synchronizacja włączy się po podłączeniu bazy. Do tego czasu możesz przenosić postęp ręcznie.'), recz);
   if (!k) { const p = h('input', { type: 'text', 'aria-label': 'Kod synchronizacji', placeholder: 'XXXXX-XXXXX-XXXXX-XXXXX-XXXXX', autocapitalize: 'characters', autocomplete: 'off' }); return h('div', { id: 'urz' }, h('p', {}, 'Na pierwszym urządzeniu utwórz kod, na drugim wpisz ten sam. Potem postęp przenosi się sam.'), h('div.rzad', {}, h('button.btn.gl', { onclick: () => Sync.polaczKodem(Sync.nowyKod()) }, 'Utwórz kod')), h('p', { style: 'margin-top:18px' }, 'Mam już kod:'), p, h('div.rzad', {}, h('button.btn', { onclick: () => { if (!Sync.polaczKodem(p.value)) powiadom('Kod jest za krótki. Sprawdź, czy jest cały.'); } }, 'Połącz to urządzenie')), recz); }
   const op = { ok: `Zsynchronizowano o ${czas}.`, trwa: 'Synchronizuję…', offline: 'Brak internetu. Postęp zapisuje się tutaj i prześle się po połączeniu.', blad: `Nie udało się zsynchronizować: ${st.e || ''}. Postęp jest bezpieczny na tym urządzeniu.`, brak: 'Synchronizacja włączona.' }[st.st];
-  return h('div', { id: 'urz' }, h('p', {}, op), h('p.maly.dim', {}, 'Kod do wpisania na drugim urządzeniu:'), h('div.kod', {}, k), h('div.rzad', {}, h('button.btn', { onclick: () => kopiuj(location.href.split('#')[0] + '#kod=' + k) }, 'Skopiuj link dla drugiego urządzenia'), h('button.btn.pod', { onclick: () => Sync.synchronizuj() }, 'Synchronizuj teraz')), h('p.maly.dim', {}, 'Kto zna kod, widzi postęp, więc nie wklejaj go publicznie.'), h('details', {}, h('summary', {}, 'Odłącz to urządzenie'), h('button.btn', { onclick: () => { Sync.rozlacz(); } }, 'Odłącz')), recz);
+  return h('div', { id: 'urz' }, h('p', {}, op), h('p.maly.dim', {}, 'Kod do wpisania na drugim urządzeniu:'), h('div.kod', {}, k), h('div.rzad', {}, h('button.btn', { onclick: () => kopiuj(k) }, 'Skopiuj kod'), h('button.btn.pod', { onclick: () => kopiuj(location.href.split('#')[0] + '#kod=' + k) }, 'Skopiuj link'), h('button.btn.pod', { onclick: () => Sync.synchronizuj() }, 'Synchronizuj teraz')), h('p.maly.dim', {}, 'Na iPhonie wklej kod w aplikacji otwartej z ikony, bo link otworzy się w Safari. Kto zna kod, widzi postęp, więc nie wklejaj go publicznie.'), h('details', {}, h('summary', {}, 'Odłącz to urządzenie'), h('button.btn', { onclick: () => { Sync.rozlacz(); } }, 'Odłącz')), recz);
 }
 const brak = () => h('div', {}, h('h1', {}, 'Nie ma takiej strony'), h('div.rzad', {}, h('a.btn.gl', { href: '#/dzis' }, 'Plan na dziś')));
 

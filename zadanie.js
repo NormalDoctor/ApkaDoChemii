@@ -32,7 +32,7 @@ export function zadanie(z, { odp, zmiana = () => { } } = {}) {
   } else if (z.typ === 'wybor') {
     q.querySelectorAll('.luka').forEach(m => {
       const i = +m.dataset.l, l = z.l[i]; const B = l.o.map((t, k) => h('button', { type: 'button', role: 'radio', 'aria-checked': o[i] === k, html: t, onclick: e => { o[i] = k; radio(e.currentTarget, B); zmiana(o); } }));
-      m.replaceWith(h('span.wyb', { role: 'radiogroup' }, B)); pokazy.push(() => { B[l.d].classList.add('ok'); if (o[i] != null && o[i] !== l.d) B[o[i]].classList.add('nie'); });
+      m.replaceWith(h('span.wyb', { role: 'radiogroup' }, B, m.dataset.k ? h('span', {}, m.dataset.k) : null)); pokazy.push(() => { B[l.d].classList.add('ok'); if (o[i] != null && o[i] !== l.d) B[o[i]].classList.add('nie'); });
     });
   } else if (z.typ === 'pary') {
     cialo.append(h('div.pary', {}, z.l.map((t, i) => {

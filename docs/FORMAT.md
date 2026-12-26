@@ -6,7 +6,7 @@ Po zmianie: `npm run buduj` (tworzy `dane/tresc.json` i sprawdza bilans równań
 Nagłówek tematu: `# Nazwa`, `sym:`, `nr:`, `etap:`, `prog:`, `krotko:`; sekcje `== lekcja`, `== notatka`, `== zadania`.
 
 Tekst: `` `H2SO4` `` wzór, `SO4^2-` ładunek, `^14_6C` nuklid, `->` strzałka, `->[temp.]` warunek, `` `!…` `` celowo błędne równanie,
-`[[a//b]]` ułamek, `x~s~` indeks, `**…**`, `> ` zapamiętaj, `! ` pułapka, `:::` … `---` … `:::` przykład z ukrytym rozwiązaniem, `%% nazwa arg` rysunek z `narzedzia/figury.mjs`.
+`[[a//b]]` ułamek, `x~s~` indeks, `**…**`, `> ` zapamiętaj, `! ` pułapka, `:::` … `---` … `:::` przykład z ukrytym rozwiązaniem, `%% nazwa arg` rysunek z `narzedzia/figury.mjs`, `\-` miejsce, w którym długie słowo może się złamać (wąskie tabele).
 
 Zadanie: `@ typ punkty poziom` + treść + odpowiedzi + `>> wyjaśnienie`.
 - `abcd`: `- zła` / `* dobra` (kolejność tasowana przy budowaniu, `kolej=1` zachowuje)

@@ -198,12 +198,13 @@ export function sprawdzRownanie(wpis, wzorce) {
 // --- liczby z jednostką ---
 const JEDN = [[/^(cm3|cm³|ml|mililitr\w*)$/, 'cm³'], [/^(dm3|dm³|l|litr\w*)$/, 'dm³'], [/^(m3|m³)$/, 'm³'], [/^(g\/cm3|g\/cm³|g·cm-3|g\*cm-3|g\/ml)$/, 'g/cm³'], [/^(g\/dm3|g\/dm³|g\/l)$/, 'g/dm³'], [/^(kg\/m3|kg\/m³)$/, 'kg/m³'], [/^(°c|c|st\.?c|stopni\w*)$/, '°C'], [/^(g|gram\w*)$/, 'g'], [/^(kg|kilogram\w*)$/, 'kg'], [/^(mg|miligram\w*)$/, 'mg'], [/^(t|ton\w*)$/, 't'], [/^(u|unit\w*)$/, 'u'], [/^(%|procent\w*)$/, '%'], [/^(dni|dzień|dnia|dob\w*|dób|d)$/, 'dni'], [/^(lat|lata|rok|roku)$/, 'lat'], [/^(h|godz\w*\.?)$/, 'h'], [/^(min|minut\w*\.?)$/, 'min'], [/^(s|sek\w*\.?)$/, 's']];
 export function jednostka(u) {
-  const t = u.toLowerCase().replace(/\s+/g, '').replace(/[.,;]$/, '');
-  for (const [r, n] of JEDN) if (r.test(t)) return n;
-  return t;
+  const znajdz = x => { const t = x.toLowerCase().replace(/[ąćęłńóśźż]/g, c => OGON[c]).replace(/\s+/g, '').replace(/[.,;]$/, ''); return JEDN.find(([r]) => r.test(t))?.[1]; };
+  // dopuszcza dopiski: „g wody”, „g na 100 g wody”, „g/100 g”
+  const bez = u.replace(/\s*(\/|na|w)\s*100\s*g.*$/i, '').trim();
+  return znajdz(u) || znajdz(bez) || (/^\S+\s+[^/]/.test(bez) && znajdz(bez.split(/\s+/)[0])) || u.toLowerCase().replace(/\s+/g, '');
 }
 export function parseIlosc(src) {
-  const s = src.trim().replace(/[−–]/g, '-').replace(/^(x|m|v|d|c_?p|t|ar?|mr)\s*=\s*/i, '').replace(/^[≈~]\s*/, '');
+  const s = src.trim().replace(/[−–]/g, '-').replace(/^(x|m|v|d|c_?p|t|ar?|mr)\s*=\s*/i, '').replace(/^([≈~]|ok\.|ok(?=\s)|około|okolo)\s*/i, '');
   const m = s.match(/^(-?\d[\d\s\u00a0]*(?:[.,]\d+)?)(?:\s*[·*x]\s*10\^?(-?\d+))?\s*(.*)$/);
   if (!m) return null;
   let v = parseFloat(m[1].replace(/[\s\u00a0]/g, '').replace(',', '.'));

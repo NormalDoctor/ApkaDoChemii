@@ -89,7 +89,7 @@ export function zadania(txt, pref) {
     }
     if (typ === 'wybor') { // {a|*b|c}
       const W = []; const t = tresc.join('\n').replace(/\{([^{}]*\|[^{}]*)\}/g, (_, o) => { const op = o.split('|'); const d = op.findIndex(x => x.startsWith('*')); if (d < 0) blad('brak poprawnej opcji w ' + o); W.push({ o: op.map(x => inline(x.replace(/^\*/, ''))), d }); return `\u0002${W.length - 1}\u0002`; });
-      z.q = bloki(t).replace(/\u0002(\d+)\u0002/g, '<span class="luka" data-l="$1"></span>'); z.l = W; if (!W.length) blad('brak luk');
+      z.q = bloki(t).replace(/\u0002(\d+)\u0002([.,;:]?)/g, (_, i, k) => `<span class="luka" data-l="${i}"${k ? ` data-k="${k}"` : ''}></span>`); z.l = W; if (!W.length) blad('brak luk');
     } else z.q = bloki(tresc.join('\n'));
     if (typ === 'abcd') {
       if (opcje.length !== 4 || opcje.filter(o => o[0]).length !== 1) blad(`opcje: ${opcje.length}, poprawne: ${opcje.filter(o => o[0]).length}`);

@@ -9,15 +9,15 @@
 +++
 **Obserwacje**
 | Pierwiastek | Barwa i stan | Twardość | Rozpusz\-cza się w wodzie |
-| miedź | różowoczerwone ciało stałe | dość miękka, kowalna | nie |
+| miedź | różowo\-czerwone ciało stałe | dość miękka, kowalna | nie |
 | cynk | niebieskawo\-białe ciało stałe | dość twardy, kruchy | nie |
 | sód | srebrzysty na przekroju | miękki, kroi się nożem | reaguje |
-| magnez | srebrzystoszary | dość miękki | nie |
+| magnez | srebrzysto\-szary | dość miękki | nie |
 | chlor | żółtozielony gaz, duszący | | trochę |
 | brom | czerwono\-brunatna ciecz, ostry zapach | | trochę |
-| jod | szaroczarne kryształy, ostry zapach | kruchy | bardzo słabo |
+| jod | szaro\-czarne kryształy, ostry zapach | kruchy | bardzo słabo |
 | siarka | żółta | krucha | nie |
-| fosfor czerwony | ciemnoczerwony proszek | | nie |
+| fosfor czerwony | ciemno\-czerwony proszek | | nie |
 | węgiel (grafit) | ciemnoszary | miękki, brudzi papier | nie |
 
 **Wniosek:** metale mają połysk i są kowalne, niemetale mają różne stany skupienia i są kruche. W grupie fluorowców barwa ciemnieje, a stan skupienia zmienia się od gazu do ciała stałego.
