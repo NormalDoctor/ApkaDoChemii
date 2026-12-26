@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Jeden dokument na kod synchronizacji. Bez znajomości kodu nie da się nic odczytać ani wylistować.
+    match /postep/{kod} {
+      allow get: if kod.size() >= 20;
+      allow create, update: if kod.size() >= 20
+        && request.resource.data.keys().hasOnly(['dane', 'zmiana'])
+        && request.resource.data.dane is string
+        && request.resource.data.dane.size() < 900000
+        && request.resource.data.zmiana is string;
+      allow list, delete: if false;
+    }
+  }
+}

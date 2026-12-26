@@ -1,0 +1,43 @@
+// Przenoszenie postępu między urządzeniami przez jeden dokument w Firestore (REST, bez logowania, dostęp po kodzie).
+import { firebaseConfig } from './konfiguracja.js';
+import { stan, wczytaj, naZmiane, LS } from './postep.js';
+const K = 'chemia.kod', BAZA = globalThis.CHEMIA_BAZA || 'https://firestore.googleapis.com/v1';
+export const dostepna = () => !!(firebaseConfig?.projectId && firebaseConfig?.apiKey) || !!globalThis.CHEMIA_BAZA;
+export const kod = () => LS.get(K);
+let info = { st: 'brak', t: 0 }; const sl = new Set(); export const naStan = f => sl.add(f); export const stanSync = () => info;
+const ustaw = (st, x = {}) => { info = { ...info, st, ...x }; sl.forEach(f => f()); };
+const ALF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const nowyKod = () => { const a = crypto.getRandomValues(new Uint8Array(25)); return [...a].map((x, i) => ALF[x % 32] + (i % 5 === 4 && i < 24 ? '-' : '')).join(''); };
+const czysty = k => k.toUpperCase().replace(/[^A-Z0-9]/g, '');
+export function polaczKodem(k) { const c = czysty(k); if (c.length < 20) return false; LS.set(K, c.match(/.{1,5}/g).join('-')); LS.del(K + '.v'); synchronizuj(true); return true; }
+export function rozlacz() { LS.del(K); ustaw('brak'); }
+const adres = () => `${BAZA}/projects/${firebaseConfig?.projectId || 'test'}/databases/(default)/documents/postep/${czysty(kod())}?key=${firebaseConfig?.apiKey || 'x'}`;
+let trwa = false, jeszcze = false, zegar = 0;
+export async function synchronizuj() {
+  if (!dostepna() || !kod()) return; if (trwa) { jeszcze = true; return; }
+  if (navigator.onLine === false) return ustaw('offline');
+  trwa = true; ustaw('trwa');
+  try {
+    for (let proba = 0; proba < 4; proba++) {
+      const r = await fetch(adres(), { cache: 'no-store' }); let war = '&currentDocument.exists=false', zdalne = null;
+      if (r.ok) { const d = await r.json(); zdalne = d.fields?.dane?.stringValue; war = '&currentDocument.updateTime=' + encodeURIComponent(d.updateTime); if (zdalne) wczytaj(JSON.parse(zdalne)); }
+      else if (r.status !== 404) throw new Error(r.status === 403 ? 'baza odrzuciła dostęp (sprawdź reguły)' : 'błąd ' + r.status);
+      const moje = JSON.stringify(stan()); if (moje === zdalne) break;
+      const w = await fetch(adres() + war, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { dane: { stringValue: moje }, zmiana: { stringValue: new Date().toISOString() } } }) });
+      if (w.ok) break; if (![400, 409, 412].includes(w.status) || proba === 3) throw new Error(w.status === 403 ? 'baza odrzuciła zapis (sprawdź reguły)' : 'błąd ' + w.status);
+    }
+    ustaw('ok', { t: Date.now(), e: '' });
+  } catch (e) { ustaw(navigator.onLine === false ? 'offline' : 'blad', { e: e.message }); }
+  trwa = false; if (jeszcze) { jeszcze = false; zaplanuj(1500); }
+}
+const zaplanuj = ms => { clearTimeout(zegar); zegar = setTimeout(synchronizuj, ms); };
+export function start() {
+  const m = location.hash.match(/^#kod=([A-Za-z0-9-]+)/); if (m) { polaczKodem(m[1]); history.replaceState(null, '', location.pathname + '#/postep'); }
+  naZmiane(() => { if (info.st !== 'trwa' && kod()) zaplanuj(4000); });
+  addEventListener('online', () => zaplanuj(500)); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(zegar); synchronizuj(); } else zaplanuj(800); });
+  synchronizuj();
+}
+// Ręczne przeniesienie: skompresowany postęp jako tekst.
+const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
+export async function doTekstu() { const j = new Blob([JSON.stringify(stan())]); const u = new Uint8Array(await new Response(j.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); return 'CHEMIA1.' + b64(u); }
+export async function zTekstu(t) { const m = t.trim().match(/^CHEMIA1\.([A-Za-z0-9+/=]+)$/); if (!m) throw new Error('To nie wygląda na kod postępu.'); const u = Uint8Array.from(atob(m[1]), c => c.charCodeAt(0)); const j = await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); wczytaj(JSON.parse(j)); }

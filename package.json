@@ -1,0 +1,1 @@
+{ "name": "apka-do-chemii", "private": true, "type": "module", "scripts": { "test": "node narzedzia/test-chem.mjs && node narzedzia/buduj.mjs --sprawdz && node narzedzia/test-oceny.mjs", "buduj": "node narzedzia/buduj.mjs" } }

@@ -1,0 +1,117 @@
+import { h, $, pkt, odm, powiadom, kopiuj } from './dom.js';
+import { zadanie, ocen, autoOcena, czyPelne, panelSamo } from './zadanie.js';
+import * as P from './postep.js';
+import * as Sync from './sync.js';
+import * as Egz from './egzamin.js';
+import { tablice, oknoTablic } from './tablice.js';
+import { KONKURS } from './konfiguracja.js';
+
+const IK = { dzis: '<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/><path d="M9 15l2 2 4-4"/>', tematy: '<path d="M3 4h5v7H3zM10 4h5v7h-5zM17 4h4v7h-4zM3 13h5v7H3zM10 13h5v7h-5zM17 13h4v7h-4z"/>', egzaminy: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h5"/>', tablice: '<path d="M3 5h18v14H3zM3 10h18M3 14.5h18M9 5v14M15 5v14"/>', postep: '<path d="M4 20V4M4 20h16M8 16v-4M12.500 16V8M17 16V5"/>' };
+const NAW = [['dzis', 'Dziś'], ['tematy', 'Tematy'], ['egzaminy', 'Egzaminy'], ['tablice', 'Tablice'], ['postep', 'Postęp']];
+let T; const ekran = $('#ekran'), WZ = {};
+const motyw = () => { const m = P.LS.get('chemia.motyw') || 'auto'; const c = m === 'ciemny' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.motyw = c ? 'ciemny' : 'jasny'; }; motyw(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', motyw);
+const minut = html => Math.max(2, Math.round(html.replace(/<svg.*?<\/svg>/gs, '').replace(/<[^>]+>/g, ' ').split(/\s+/).length / 150));
+const wstecz = (href, n) => h('a.wstecz', { href }, '‹ ' + n);
+
+const kafelek = (t, duzy) => { const p = P.opanowanie(t), at = { 'data-p': P.poziom(p), 'aria-label': `${t.n}, opanowanie ${p}%` }, dz = [h('span.nr', {}, t.nr), h('span.pr', {}, P.zrobione(t) ? p + '%' : ''), h('span.sy', {}, t.sym), h('span.na', {}, t.n)]; return duzy ? h('div.kaf.duzy', at, dz.slice(0, 3)) : h('a.kaf', { href: `#/t/${t.id}`, ...at }, dz); };
+const skala = () => h('div', {}, h('div.skala', { 'aria-hidden': 'true' }, [['#C9372C', '1%'], ['#EE8A1D', '25%'], ['#F3C81C', '45%'], ['#37802F', '60%'], ['#177F7A', '75%'], ['#2467B3', '85%, próg'], ['#5A3A93', '100%']].map(([c, n]) => h('span', {}, h('i', { style: 'background:' + c }), n))), h('p.maly.dim', {}, 'Kolor kafelka to opanowanie tematu, jak na papierku wskaźnikowym. Biały temat jeszcze czeka.'));
+const uklad = e => h('div.uklad', {}, T.tematy.filter(t => t.etap === e).map(t => kafelek(t)));
+
+function dzis() {
+  const D = P.dniDoKonkursu(), plan = P.planDnia(T.tematy, T.egz.length), zr = P.dzisZrobione();
+  const w = (t, o, href, b, ok) => h('li' + (ok ? '.ok' : ''), {}, h('div', {}, h('div.t', {}, t), h('div.o', { html: o })), h('a.btn' + (ok ? '.pod' : '.gl'), { href }, b));
+  return h('div', {}, h('h1', {}, D > 1 ? `Do rejonowego zostało ${odm(D, 'dzień', 'dni', 'dni')}` : D === 1 ? 'Jutro etap rejonowy' : D === 0 ? 'Dziś etap rejonowy' : 'Po etapie rejonowym'),
+    h('p.dim', { style: 'margin:6px 0 0' }, D >= 0 ? 'Wtorek, 12 stycznia, godzina 11:00' : 'Tematy i egzaminy zostają do powtórek.'),
+    h('h2', {}, 'Plan na dziś'), zr ? h('p.dim', { style: 'margin:-4px 0 0' }, `Rozwiązane dziś: ${odm(zr, 'zadanie', 'zadania', 'zadań')}`) : null,
+    h('ol.plan', {}, plan.map(p => p.typ === 'diag' ? w('Test diagnostyczny', '25 krótkich zadań, około 30 minut. Ustawi kolejność tematów.', '#/test', 'Zacznij')
+      : p.typ === 'pow' ? w('Powtórka', `${odm(p.ile, 'zadanie', 'zadania', 'zadań')} do odświeżenia`, '#/powtorka', 'Powtórz')
+      : p.typ === 'egz' ? w(`Próbny egzamin ${p.nr}`, '90 minut, 40 punktów', `#/egzamin/${p.nr}`, 'Otwórz')
+      : p.typ === 'notatki' ? w('Notatki i tablice', 'Przejrzyj notatki z obu etapów. Dziś już nic nowego.', '#/notatki', 'Otwórz')
+      : w(p.t.n, p.t.krotko, `#/t/${p.t.id}`, p.gotowe ? 'Zajrzyj' : P.stan().l[p.t.id] ? 'Zadania' : 'Lekcja', p.gotowe))),
+    h('h2', {}, 'Etap II'), uklad(2), h('h2', {}, 'Etap I'), T.tematy.some(t => t.etap === 1) ? uklad(1) : h('p.dim', {}, 'Lekcje etapu I są w przygotowaniu.'), skala());
+}
+function tematy() {
+  const l = e => h('ul.lista', {}, T.tematy.filter(t => t.etap === e).map(t => h('li', {}, h('a', { href: `#/t/${t.id}` }, h('span', {}, h('b', {}, `${t.nr}. ${t.n}`), h('br'), h('span.dim.maly', { html: t.krotko })), h('span.pr', {}, P.zrobione(t) ? P.opanowanie(t) + '%' : `${t.z.length} zadań`)))));
+  return h('div', {}, h('h1', {}, 'Tematy'), h('div.rzad', {}, h('a.btn', { href: '#/notatki' }, 'Wszystkie notatki')), h('h2', {}, 'Etap II, rejonowy'), l(2), h('h2', {}, 'Etap I, szkolny'), l(1), T.dosw.length ? h('div', {}, h('h2', {}, 'Doświadczenia z programu'), h('ul.lista', {}, T.dosw.map(d => h('li', {}, h('a', { href: `#/d/${d.nr}` }, h('b', { html: `${d.nr}. ${d.n}` }), h('span.pr', {}, P.stan().x[d.nr] ? '✓' : '')))))) : null);
+}
+function temat(id) {
+  const t = T.tematy.find(q => q.id === id); if (!t) return brak(); const z = P.zrobione(t), dob = t.z.filter(q => P.stan().z[q.id]?.[2] >= 1).length, D = T.dosw.filter(d => d.temat === id);
+  return h('div', {}, wstecz('#/tematy', 'Tematy'), h('div.glowa', {}, kafelek(t, 1), h('div', {}, h('h1', {}, t.n), h('p.dim', { style: 'margin:8px 0 0', html: t.krotko }))),
+    h('ul.lista', {}, h('li', {}, h('a', { href: `#/t/${id}/lekcja` }, h('b', {}, 'Lekcja'), h('span.pr', {}, P.stan().l[id] ? 'przeczytana' : `około ${minut(t.lekcja)} min`))), h('li', {}, h('a', { href: `#/t/${id}/notatka` }, h('b', {}, 'Notatka do powtórki'), h('span.pr', {}, '1 min'))), h('li', {}, h('a', { href: `#/t/${id}/zadania` }, h('b', {}, 'Zadania'), h('span.pr', {}, z ? `dobrze ${dob} z ${t.z.length}` : `${t.z.length} zadań`))), D.map(d => h('li', {}, h('a', { href: `#/d/${d.nr}` }, h('b', { html: `Doświadczenie ${d.nr}: ${d.n}` }), h('span.pr', {}, P.stan().x[d.nr] ? '✓' : ''))))),
+    h('div.rzad', {}, h('a.btn.mal', { href: `#/t/${id}/${P.stan().l[id] ? 'zadania' : 'lekcja'}` }, P.stan().l[id] ? (z && z < t.z.length ? 'Rozwiązuj dalej' : 'Rozwiąż zadania') : 'Zacznij od lekcji')));
+}
+const lekcja = id => { const t = T.tematy.find(q => q.id === id); if (!t) return brak(); return h('div', {}, wstecz(`#/t/${id}`, t.n), h('h1', {}, t.n), h('article.tresc', { style: 'margin-top:16px', html: t.lekcja }), h('div.rzad', {}, h('button.btn.mal', { onclick: () => { P.zmien(s => { s.l[id] = Date.now(); }); location.hash = `#/t/${id}/zadania`; } }, 'Przeczytane, przejdź do zadań'), h('a.btn.pod', { href: `#/t/${id}/notatka` }, 'Notatka'))); };
+const notatka = id => { const t = T.tematy.find(q => q.id === id); if (!t) return brak(); return h('div', {}, wstecz(`#/t/${id}`, t.n), h('h1', {}, 'Notatka: ' + t.n), h('article.tresc', { style: 'margin-top:16px', html: t.notatka }), h('div.rzad', {}, h('a.btn.gl', { href: `#/t/${id}/zadania` }, 'Zadania'), h('a.btn.pod', { href: `#/t/${id}/lekcja` }, 'Pełna lekcja'))); };
+const notatki = () => h('div', {}, wstecz('#/tematy', 'Tematy'), h('h1', {}, 'Notatki do powtórki'), [2, 1].map(e => [h('h2', {}, e === 2 ? 'Etap II' : 'Etap I'), T.tematy.filter(t => t.etap === e).map(t => h('details', {}, h('summary', {}, `${t.nr}. ${t.n}`), h('article.tresc', { html: t.notatka })))]));
+function dosw(nr) {
+  const d = T.dosw.find(q => q.nr === nr); if (!d) return brak(); const b = h('article.tresc', { html: d.b }), c = h('div');
+  c.append(h('p', {}, 'Zanim odkryjesz wynik, powiedz na głos, co zobaczysz, i zapisz równania reakcji.'), h('button.btn.gl', { onclick: () => { P.zmien(s => { s.x[nr] = Date.now(); }); c.replaceChildren(b); } }, 'Pokaż obserwacje i wnioski'));
+  return h('div', {}, wstecz('#/tematy', 'Tematy'), h('h1', { html: `Doświadczenie ${d.nr}. ${d.n}` }), h('article.tresc', { style: 'margin-top:14px', html: d.a }), c, h('div.rzad', { style: 'margin-top:26px' }, d.temat ? h('a.btn', { href: `#/t/${d.temat}` }, 'Temat: ' + (T.tematy.find(t => t.id === d.temat)?.n || d.temat)) : null, nr < T.dosw.length ? h('a.btn.pod', { href: `#/d/${nr + 1}` }, 'Następne') : null));
+}
+
+// --- sesja zadań ---
+const wszystkie = () => (WZ.m ||= new Map(T.tematy.flatMap(t => t.z.map(z => [z.id, { z, t }]))));
+function sesja(ids, { tytul, wroc, koniec, diag } = {}) {
+  const L = ids.map(i => wszystkie().get(i)).filter(Boolean), wyn = []; let i = 0; if (!L.length) return h('div', {}, wstecz(wroc, 'Wróć'), h('h1', {}, 'Nic do powtórki'), h('p', { style: 'margin-top:12px' }, 'Wszystkie zadania są odświeżone. Wróć tu jutro albo weź następny temat.'), h('div.rzad', {}, h('a.btn.gl', { href: '#/dzis' }, 'Plan na dziś')));
+  document.body.classList.add('skupienie'); const el = h('div');
+  const pokaz = () => {
+    if (i >= L.length) return podsum(); const { z, t } = L[i]; let g = false, oc = null, samoP = null;
+    const k = zadanie(z, { zmiana: o => { spr.disabled = !czyPelne(z, o); } }); const spr = h('button.btn.mal', { onclick: () => g ? dalej() : sprawdz(), disabled: z.typ !== 'otwarte' }, z.typ === 'otwarte' ? 'Pokaż rozwiązanie' : 'Sprawdź'), wy = h('div');
+    const zapisz = p => { samoP = p; }; const dalej = () => { const p = oc.samo ? (samoP ?? oc.p) : oc.p; wyn[i] = p / z.p; P.zapiszWynik(z.id, p / z.p); i++; pokaz(); scrollTo(0, 0); };
+    const sprawdz = () => {
+      oc = ocen(z, k.odp()); g = true; k.pokaz(oc); const peln = oc.p === z.p; samoP = oc.samo && z.typ === 'otwarte' ? null : oc.p;
+      const w = h('div.wynik' + (z.typ === 'otwarte' ? '' : peln ? '.ok' : oc.p ? '' : '.nie'), {}, h('h3', {}, z.typ === 'otwarte' ? 'Rozwiązanie wzorcowe' : peln ? 'Dobrze' : oc.p ? `${pkt(oc.p)} z ${z.p}` : 'Nie tym razem'), h('div.tresc', { html: z.w }), oc.samo ? panelSamo(z, z.typ === 'otwarte' ? -1 : oc.p, p => { zapisz(p); spr.disabled = false; }) : null);
+      wy.replaceChildren(w); spr.textContent = i === L.length - 1 ? 'Zakończ' : 'Dalej'; spr.className = 'btn gl'; spr.disabled = oc.samo && samoP == null; w.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    };
+    el.replaceChildren(h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('a.wstecz', { href: wroc, style: 'margin-top:0' }, '‹ ' + (tytul || 'Wróć')), h('button.btn.pod', { onclick: oknoTablic, style: 'min-height:40px;padding:6px 14px' }, 'Tablice')), h('div.pasek', { role: 'img', 'aria-label': `Zadanie ${i + 1} z ${L.length}` }, L.map((_, q) => h('i', { class: q === i ? 't' : wyn[q] == null ? '' : wyn[q] >= 1 ? 'ok' : wyn[q] > 0 ? 'cz' : 'nie' }))),
+      h('div.meta', {}, h('span', {}, `Zadanie ${i + 1} z ${L.length}` + (ids.mieszane ? `: ${t.n}` : '')), h('span', {}, pkt(z.p))), k.el, wy, h('div.dol', {}, spr));
+  };
+  const podsum = () => { document.body.classList.remove('skupienie'); const d = wyn.filter(x => x >= 1).length, zle = L.filter((_, q) => wyn[q] < 1); if (diag) diag(L, wyn);
+    el.replaceChildren(h('h1', {}, koniec || 'Koniec zestawu'), h('p.duza', { style: 'margin:18px 0 8px' }, `${d} z ${L.length}`), h('p', {}, zle.length ? 'Zadania z błędem wrócą jutro w powtórce.' : 'Wszystko dobrze. Te zadania wrócą dopiero za kilka dni.'),
+      zle.length ? h('ul.lista', {}, zle.map(({ z, t }) => h('li', {}, h('details', { style: 'padding:6px 0' }, h('summary', {}, (ids.mieszane ? t.n + ': ' : '') + 'zadanie ' + z.id.split('-').pop()), h('div.tresc', { html: z.q + '<hr style="border:0;border-top:1px solid var(--linia)">' + z.w }))))) : null,
+      h('div.rzad', {}, h('a.btn.gl', { href: '#/dzis' }, 'Plan na dziś'), h('a.btn.pod', { href: wroc }, tytul ? 'Wróć do tematu' : 'Wróć'))); };
+  pokaz(); return el;
+}
+const zadaniaTematu = id => { const t = T.tematy.find(q => q.id === id); if (!t) return brak(); const s = P.stan().z, nowe = t.z.filter(z => !s[z.id]), sl = t.z.filter(z => s[z.id] && s[z.id][2] < 1); const L = nowe.length ? nowe : sl.length ? sl : t.z; return sesja(L.map(z => z.id), { tytul: t.n, wroc: `#/t/${id}`, koniec: t.n }); };
+const powtorka = () => { const L = P.doPowtorki().slice(0, 15); L.mieszane = true; return sesja(L, { wroc: '#/dzis', koniec: 'Powtórka skończona' }); };
+function test() {
+  const wyb = [2, 1].flatMap(e => T.tematy.filter(t => t.etap === e).map(t => t.z.find(z => autoOcena(z) && z.poz === 2 && z.typ !== 'otwarte') || t.z.find(z => autoOcena(z))).filter(Boolean).slice(0, e === 2 ? 15 : 10)).map(z => z.id); wyb.mieszane = true;
+  return sesja(wyb, { wroc: '#/dzis', koniec: 'Test diagnostyczny', diag: (L, w) => P.zmien(s => { s.g = { t: Date.now(), w: Object.fromEntries(L.map(({ t }, i) => [t.id, w[i]])) }; delete s.p[P.dzien()]; }) });
+}
+// --- postęp i urządzenia ---
+function postep() {
+  const s = P.stan(), ile = Object.keys(s.z).length, sr = e => { const t = T.tematy.filter(q => q.etap === e); return t.length ? Math.round(t.reduce((a, q) => a + P.opanowanie(q), 0) / t.length) : 0; };
+  const slabe = T.tematy.filter(t => P.zrobione(t)).sort((a, b) => P.opanowanie(a) - P.opanowanie(b)).slice(0, 6);
+  const sek = h('div'); const rys = () => sek.replaceChildren(urzadzenia()); rys(); if (!postep.s) { postep.s = 1; Sync.naStan(() => { if (location.hash === '#/postep') { const x = $('#urz'); if (x) x.replaceWith(urzadzenia()); } }); }
+  const M = P.LS.get('chemia.motyw') || 'auto';
+  return h('div', {}, h('h1', {}, 'Postęp'), h('ul.lista', { style: 'margin-top:14px' }, [['Etap II', sr(2) + '%'], ['Etap I', sr(1) + '%'], ['Rozwiązane zadania', ile]].map(([a, b]) => h('li', {}, h('div.w', {}, h('span', {}, a), h('b', {}, b))))),
+    slabe.length ? h('div', {}, h('h2', {}, 'Najsłabsze tematy'), h('ul.lista', {}, slabe.map(t => h('li', {}, h('a', { href: `#/t/${t.id}` }, h('b', {}, t.n), h('span.pr', {}, P.opanowanie(t) + '%')))))) : null,
+    h('h2', {}, 'Telefon i laptop'), sek, h('h2', {}, 'Wygląd'), h('div.zakl', {}, [['auto', 'Jak w systemie'], ['jasny', 'Jasny'], ['ciemny', 'Ciemny']].map(([k, n]) => h('button', { type: 'button', 'aria-selected': M === k, onclick: () => { P.LS.set('chemia.motyw', k); motyw(); idz(); } }, n))),
+    h('h2', {}, 'Dane'), h('p.maly.dim', {}, `Wersja treści: ${T.wersja.replace('T', ' ')}. Postęp jest zapisany w tej przeglądarce.`), h('details', {}, h('summary', {}, 'Wyczyść postęp na tym urządzeniu'), h('p', {}, 'Tej operacji nie da się cofnąć.'), h('button.btn', { onclick: () => { Sync.rozlacz(); P.wyczysc(); powiadom('Postęp wyczyszczony.'); idz(); } }, 'Wyczyść')));
+}
+function urzadzenia() {
+  const k = Sync.kod(), st = Sync.stanSync(), czas = st.t ? new Date(st.t).toLocaleTimeString('pl', { hour: '2-digit', minute: '2-digit' }) : '';
+  const recz = h('details', {}, h('summary', {}, 'Przenieś postęp ręcznie'), h('p', {}, 'Skopiuj kod, wyślij go sobie i wklej na drugim urządzeniu. Wyniki z obu się połączą.'), h('div.rzad', {}, h('button.btn', { onclick: async () => kopiuj(await Sync.doTekstu()) }, 'Skopiuj kod postępu')), (() => { const a = h('textarea', { 'aria-label': 'Kod postępu', placeholder: 'Wklej tu kod z drugiego urządzenia', style: 'min-height:80px' }); return [a, h('div.rzad', {}, h('button.btn', { onclick: async () => { try { await Sync.zTekstu(a.value); powiadom('Postęp wczytany.'); idz(); } catch (e) { powiadom(e.message?.startsWith('To nie') ? e.message : 'Kod jest niepełny albo uszkodzony.'); } } }, 'Wczytaj'))]; })());
+  if (!Sync.dostepna()) return h('div', { id: 'urz' }, h('p', {}, 'Automatyczna synchronizacja włączy się po podłączeniu bazy. Do tego czasu możesz przenosić postęp ręcznie.'), recz);
+  if (!k) { const p = h('input', { type: 'text', 'aria-label': 'Kod synchronizacji', placeholder: 'XXXXX-XXXXX-XXXXX-XXXXX-XXXXX', autocapitalize: 'characters', autocomplete: 'off' }); return h('div', { id: 'urz' }, h('p', {}, 'Na pierwszym urządzeniu utwórz kod, na drugim wpisz ten sam. Potem postęp przenosi się sam.'), h('div.rzad', {}, h('button.btn.gl', { onclick: () => Sync.polaczKodem(Sync.nowyKod()) }, 'Utwórz kod')), h('p', { style: 'margin-top:18px' }, 'Mam już kod:'), p, h('div.rzad', {}, h('button.btn', { onclick: () => { if (!Sync.polaczKodem(p.value)) powiadom('Kod jest za krótki. Sprawdź, czy jest cały.'); } }, 'Połącz to urządzenie')), recz); }
+  const op = { ok: `Zsynchronizowano o ${czas}.`, trwa: 'Synchronizuję…', offline: 'Brak internetu. Postęp zapisuje się tutaj i prześle się po połączeniu.', blad: `Nie udało się zsynchronizować: ${st.e || ''}. Postęp jest bezpieczny na tym urządzeniu.`, brak: 'Synchronizacja włączona.' }[st.st];
+  return h('div', { id: 'urz' }, h('p', {}, op), h('p.maly.dim', {}, 'Kod do wpisania na drugim urządzeniu:'), h('div.kod', {}, k), h('div.rzad', {}, h('button.btn', { onclick: () => kopiuj(location.href.split('#')[0] + '#kod=' + k) }, 'Skopiuj link dla drugiego urządzenia'), h('button.btn.pod', { onclick: () => Sync.synchronizuj() }, 'Synchronizuj teraz')), h('p.maly.dim', {}, 'Kto zna kod, widzi postęp, więc nie wklejaj go publicznie.'), h('details', {}, h('summary', {}, 'Odłącz to urządzenie'), h('button.btn', { onclick: () => { Sync.rozlacz(); } }, 'Odłącz')), recz);
+}
+const brak = () => h('div', {}, h('h1', {}, 'Nie ma takiej strony'), h('div.rzad', {}, h('a.btn.gl', { href: '#/dzis' }, 'Plan na dziś')));
+
+const TR = [[/^#\/dzis$/, dzis, 'dzis'], [/^#\/tematy$/, tematy, 'tematy'], [/^#\/t\/(I{1,2}-\d\d)$/, temat, 'tematy'], [/^#\/t\/(I{1,2}-\d\d)\/lekcja$/, lekcja, 'tematy'], [/^#\/t\/(I{1,2}-\d\d)\/notatka$/, notatka, 'tematy'], [/^#\/t\/(I{1,2}-\d\d)\/zadania$/, zadaniaTematu, 'tematy'], [/^#\/notatki$/, notatki, 'tematy'], [/^#\/d\/(\d+)$/, n => dosw(+n), 'tematy'], [/^#\/powtorka$/, powtorka, 'dzis'], [/^#\/test$/, test, 'dzis'], [/^#\/egzaminy$/, () => Egz.lista(T), 'egzaminy'], [/^#\/egzamin\/(\d)$/, n => Egz.ekran(T, +n, idz), 'egzaminy'], [/^#\/tablice$/, () => h('div', {}, h('h1', { style: 'margin-bottom:14px' }, 'Tablice'), tablice()), 'tablice'], [/^#\/postep$/, postep, 'postep']];
+function idz() {
+  const a = location.hash || '#/dzis'; document.body.classList.remove('skupienie'); $('#okno-tablic')?.close?.();
+  for (const [r, f, n] of TR) { const m = a.match(r); if (m) { ekran.replaceChildren(f(...m.slice(1))); naw(n); const t = $('h1', ekran)?.textContent; document.title = (t && n !== 'dzis' ? t + ' | ' : '') + 'Apka do chemii'; return; } }
+  ekran.replaceChildren(brak()); naw('');
+}
+const naw = akt => $('#nawigacja').replaceChildren(...NAW.map(([k, n]) => h('a', { href: `#/${k}`, 'aria-current': k === akt ? 'page' : null, html: `<svg viewBox="0 0 24 24" aria-hidden="true">${IK[k]}</svg><span>${n}</span>` })));
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').then(r => r.addEventListener('updatefound', () => { const w = r.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) powiadom('Jest nowa wersja aplikacji.', ['Odśwież', () => { w.postMessage('nowa'); }]); }); })).catch(() => { });
+  let od = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!od && P.LS.get('chemia.sw')) { od = true; location.reload(); } P.LS.set('chemia.sw', '1'); });
+}
+try { T = await (await fetch('dane/tresc.json')).json(); } catch { ekran.replaceChildren(h('h1', {}, 'Nie udało się wczytać lekcji'), h('p', { style: 'margin-top:12px' }, 'Połącz się z internetem i odśwież stronę. Po pierwszym wczytaniu aplikacja działa offline.')); throw new Error('brak treści'); }
+if (typeof KONKURS === 'undefined') throw new Error('konfiguracja');
+navigator.storage?.persist?.().catch?.(() => { });
+Sync.start(); addEventListener('hashchange', () => { idz(); scrollTo(0, 0); ekran.focus({ preventScroll: true }); }); idz();

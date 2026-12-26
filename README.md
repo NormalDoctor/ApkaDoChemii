@@ -1,1 +1,31 @@
-# ApkaDoChemii
+# Apka do chemii
+
+Aplikacja offline do nauki przed etapem rejonowym konkursu chemicznego (woj. mazowieckie, 12 stycznia 2027). Lekcje, notatki, zadania z oceną, próbne egzaminy i tablice jak w arkuszu.
+
+## Uruchomienie
+
+Strona działa z GitHub Pages: **Settings → Pages → Deploy from a branch → `main` / root**. Otwórz ją raz z internetem, a potem dodaj do ekranu głównego (telefon) albo zainstaluj z paska adresu (Chrome, Edge). Od tej chwili działa offline.
+
+Lokalnie: `python3 -m http.server` w katalogu repo i `http://localhost:8000`.
+
+## Synchronizacja telefonu z laptopem
+
+1. W konsoli Firebase utwórz projekt i bazę Firestore w trybie produkcyjnym.
+2. W zakładce Rules wklej zawartość `firestore.rules`.
+3. Dodaj aplikację webową i wklej jej `firebaseConfig` do `konfiguracja.js`.
+4. W aplikacji: Postęp → Utwórz kod, a na drugim urządzeniu wpisz ten sam kod.
+
+Kod synchronizacji nie trafia do repozytorium. Bez Firebase postęp można przenieść ręcznie: Postęp → Przenieś postęp ręcznie.
+
+## Treść
+
+Lekcje i zadania są w `tresc/*.md`, format opisuje `docs/FORMAT.md`. Po zmianie:
+
+```
+npm run buduj   # tworzy dane/tresc.json i nową wersję pamięci offline
+npm test        # bilans równań, przeliczenie wyników, zgodność ocen
+```
+
+Zadania są własne, wzorowane na układzie arkuszy MKO. Oryginalne arkusze są podlinkowane w zakładce Egzaminy.
+
+Czcionka Fira Sans na licencji SIL OFL (`czcionki/OFL.txt`).
