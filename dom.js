@@ -15,4 +15,16 @@ let zg = 0;
 export function powiadom(t, akcja) { const p = $('#powiadomienie'); p.replaceChildren(h('span', {}, t), akcja ? h('button', { onclick: akcja[1] }, akcja[0]) : ''); p.classList.add('jest'); clearTimeout(zg); if (!akcja) zg = setTimeout(() => p.classList.remove('jest'), 3200); }
 export const pkt = n => { const a = Math.abs(n), d = a % 10, s = a % 100; return n + (a === 1 ? ' punkt' : d >= 2 && d <= 4 && !(s >= 12 && s <= 14) ? ' punkty' : ' punktów'); };
 export const odm = (n, j, k, w) => { const a = Math.abs(n), d = a % 10, s = a % 100; return `${n} ${a === 1 ? j : d >= 2 && d <= 4 && !(s >= 12 && s <= 14) ? k : w}`; };
-export async function kopiuj(t) { try { await navigator.clipboard.writeText(t); powiadom('Skopiowano'); } catch { const a = h('textarea', { value: t }); document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); powiadom('Skopiowano'); } }
+// t: tekst albo obietnica tekstu (Safari pozwala kopiować tylko w odpowiedzi na dotknięcie, więc nie wolno na nią czekać przed zapisem)
+export async function kopiuj(t) {
+  const p = Promise.resolve(t);
+  try {
+    if (typeof t !== 'string' && globalThis.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': p.then(x => new Blob([x], { type: 'text/plain' })) })]);
+    else await navigator.clipboard.writeText(await p);
+    powiadom('Skopiowano');
+  } catch {
+    const a = h('textarea', { value: await p, readonly: true, style: 'min-height:160px', 'aria-label': 'Tekst do skopiowania' });
+    const d = h('dialog', {}, h('div.dt', { style: 'padding:22px' }, h('h2', { style: 'margin-top:0' }, 'Skopiuj tekst'), h('p', {}, 'Przeglądarka nie pozwoliła skopiować automatycznie. Zaznacz całość i skopiuj.'), a, h('div.rzad', {}, h('button.btn', { onclick: () => { d.close(); d.remove(); } }, 'Zamknij'))));
+    document.body.append(d); d.showModal(); a.focus(); a.select();
+  }
+}

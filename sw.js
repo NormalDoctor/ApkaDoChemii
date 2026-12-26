@@ -1,5 +1,5 @@
 // Pliki aplikacji w pamięci urządzenia. WERSJA zmienia się przy każdym budowaniu.
-const WERSJA = '51d1767e75';
+const WERSJA = 'ac93a7d937';
 const PLIKI = ['./', 'index.html', 'styl.css', 'app.js', 'dom.js', 'zadanie.js', 'egzamin.js', 'tablice.js', 'postep.js', 'sync.js', 'konfiguracja.js', 'chem.js', 'uklad.js', 'dane/tresc.json', 'manifest.webmanifest', 'czcionki/FiraSans-Regular.woff', 'czcionki/FiraSans-SemiBold.woff', 'czcionki/FiraSans-ExtraBold.woff', 'ikony/ikona.svg', 'ikony/ikona-180.png', 'ikony/ikona-192.png', 'ikony/ikona-512.png', 'ikony/ikona-mask.png'];
 const NAZWA = 'chemia-' + WERSJA;
 self.addEventListener('install', e => e.waitUntil(caches.open(NAZWA).then(c => c.addAll(PLIKI.map(p => new Request(p, { cache: 'reload' }))))));

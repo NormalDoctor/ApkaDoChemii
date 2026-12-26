@@ -41,5 +41,12 @@ export function start() {
 }
 // Ręczne przeniesienie: skompresowany postęp jako tekst.
 const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
-export async function doTekstu() { const j = new Blob([JSON.stringify(stan())]); const u = new Uint8Array(await new Response(j.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); return 'CHEMIA1.' + b64(u); }
-export async function zTekstu(t) { const m = t.trim().match(/^CHEMIA1\.([A-Za-z0-9+/=]+)$/); if (!m) throw new Error('To nie wygląda na kod postępu.'); const u = Uint8Array.from(atob(m[1]), c => c.charCodeAt(0)); const j = await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); wczytaj(JSON.parse(j)); }
+export async function doTekstu() {
+  const j = JSON.stringify(stan()); if (typeof CompressionStream === 'undefined') return 'CHEMIA0.' + b64(new TextEncoder().encode(j)); // starsze przeglądarki
+  return 'CHEMIA1.' + b64(new Uint8Array(await new Response(new Blob([j]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()));
+}
+export async function zTekstu(t) {
+  const m = t.replace(/\s+/g, '').match(/^CHEMIA([01])\.([A-Za-z0-9+/=]+)$/); if (!m) throw new Error('To nie wygląda na kod postępu.');
+  const u = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0)); if (m[1] === '1' && typeof DecompressionStream === 'undefined') throw new Error('To nie zadziała w tej przeglądarce. Zaktualizuj ją i spróbuj ponownie.');
+  wczytaj(JSON.parse(m[1] === '0' ? new TextDecoder().decode(u) : await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text()));
+}

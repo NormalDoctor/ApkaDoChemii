@@ -25,6 +25,8 @@ export function polacz(A, B) {
   R.g = nowszy(A.g, B.g, q => q.t); return R;
 }
 export function wczytaj(inny) { const przed = JSON.stringify(S); const R = polacz(S, inny); if (JSON.stringify(R) !== przed) zmien(s => { Object.assign(s, R); }); return R; }
+// druga karta w tej samej przeglądarce: przejmij jej zapis, zamiast go nadpisać
+globalThis.addEventListener?.('storage', e => { if (e.key !== KLUCZ || !e.newValue) return; try { const n = { ...pusty(), ...JSON.parse(e.newValue) }; S = Object.keys(n.z).length + Object.keys(n.e).length + Object.keys(n.l).length ? polacz(S, n) : n; } catch { } });
 export function wyczysc() { S = pusty(); LS.set(KLUCZ, JSON.stringify(S)); sluch.forEach(g => g()); }
 
 const PRZERWA = [0, 1, 2, 4, 8, 16];
