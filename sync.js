@@ -12,21 +12,23 @@ const czysty = k => k.toUpperCase().replace(/[^A-Z0-9]/g, '');
 export function polaczKodem(k) { const c = czysty(k); if (c.length < 20) return false; LS.set(K, c.match(/.{1,5}/g).join('-')); LS.del(K + '.v'); synchronizuj(true); return true; }
 export function rozlacz() { LS.del(K); ustaw('brak'); }
 const adres = () => `${BAZA}/projects/${firebaseConfig?.projectId || 'test'}/databases/(default)/documents/postep/${czysty(kod())}?key=${firebaseConfig?.apiKey || 'x'}`;
+// zapis o stałej kolejności kluczy, żeby dwa urządzenia nie nadpisywały się bez potrzeby
+const kan = x => Array.isArray(x) ? `[${x.map(kan).join()}]` : x && typeof x === 'object' ? `{${Object.keys(x).sort().filter(k => x[k] !== undefined).map(k => JSON.stringify(k) + ':' + kan(x[k])).join()}}` : JSON.stringify(x ?? null);
 let trwa = false, jeszcze = false, zegar = 0;
 export async function synchronizuj() {
   if (!dostepna() || !kod()) return; if (trwa) { jeszcze = true; return; }
   if (navigator.onLine === false) return ustaw('offline');
-  trwa = true; ustaw('trwa');
+  trwa = true; ustaw('trwa'); let moje = '';
   try {
     for (let proba = 0; proba < 4; proba++) {
       const r = await fetch(adres(), { cache: 'no-store' }); let war = '&currentDocument.exists=false', zdalne = null;
       if (r.ok) { const d = await r.json(); zdalne = d.fields?.dane?.stringValue; war = '&currentDocument.updateTime=' + encodeURIComponent(d.updateTime); if (zdalne) wczytaj(JSON.parse(zdalne)); }
       else if (r.status !== 404) throw new Error(r.status === 403 ? 'baza odrzuciła dostęp (sprawdź reguły)' : 'błąd ' + r.status);
-      const moje = JSON.stringify(stan()); if (moje === zdalne) break;
+      moje = kan(stan()); if (moje === zdalne) break;
       const w = await fetch(adres() + war, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { dane: { stringValue: moje }, zmiana: { stringValue: new Date().toISOString() } } }) });
       if (w.ok) break; if (![400, 409, 412].includes(w.status) || proba === 3) throw new Error(w.status === 403 ? 'baza odrzuciła zapis (sprawdź reguły)' : 'błąd ' + w.status);
     }
-    ustaw('ok', { t: Date.now(), e: '' });
+    ustaw('ok', { t: Date.now(), e: '' }); if (kan(stan()) !== moje) jeszcze = true;
   } catch (e) { ustaw(navigator.onLine === false ? 'offline' : 'blad', { e: e.message }); }
   trwa = false; if (jeszcze) { jeszcze = false; zaplanuj(1500); }
 }

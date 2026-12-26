@@ -39,7 +39,7 @@ export function fmt(src) {
   const html = parts.map((p, k) => {
     if (k % 2 === 0) return p ? `<span class="nb">${fmtSpecies(p)}</span>` : '';
     const c = p.match(/->\[([^\]]*)\]/);
-    if (c) return ` <span class="strz"><small>${esc(c[1])}</small>→</span> `;
+    if (c) return ` <span class="strz war"><small>${c[1].split(' ').map(t => /^[A-Z][A-Za-z()]*\d/.test(t) ? fmtSpecies(t) : esc(t)).join(' ')}</small><i></i></span> `;
     if (p.includes('->')) return ' <span class="strz">→</span> ';
     if (p.includes('<=>')) return ' <span class="strz">⇄</span> ';
     return ' + ';

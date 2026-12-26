@@ -28,11 +28,12 @@ export function wczytaj(inny) { const przed = JSON.stringify(S); const R = polac
 export function wyczysc() { S = pusty(); LS.set(KLUCZ, JSON.stringify(S)); sluch.forEach(g => g()); }
 
 const PRZERWA = [0, 1, 2, 4, 8, 16];
-export function zapiszWynik(id, r) { // r: 0..1
+export function zapiszWynik(id, r, licz = true) { // r: 0..1; licz=false przy zmianie oceny tego samego podejścia
   zmien(s => {
     const a = s.z[id], t = nrDnia(); const b = r >= 1 ? (a ? Math.min(5, a[3] + 1) : 3) : r >= .5 ? 2 : 1;
     let nast = t + PRZERWA[b]; const k = nrDnia(KONKURS) - 1; if (b < 5 && t < k && nast > k) nast = Math.max(t + 1, k);
     s.z[id] = [Date.now(), (a?.[1] || 0) + 1, Math.round(r * 100) / 100, b, nast];
+    if (!licz) return;
     const d = (s.d[dzien()] ||= {}), u = (d[URZ] ||= [0, 0]); u[0]++; if (r >= 1) u[1]++;
   });
 }

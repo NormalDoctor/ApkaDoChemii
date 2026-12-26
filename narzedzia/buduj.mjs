@@ -31,7 +31,7 @@ function sprawdzChem(src) {
 export function inline(s) {
   const chem = [];
   s = s.replace(/`([^`]+)`/g, (_, c) => { sprawdzChem(c); chem.push(fmt(c)); return `\u0001${chem.length - 1}\u0001`; });
-  s = esc(s);
+  s = esc(s).replace(/\\-/g, '\u00ad');
   s = s.replace(/\[\[(.+?)\/\/(.+?)\]\]/g, '<span class="ul"><span>$1</span><span>$2</span></span>');
   s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/~([^~\s]+)~/g, '<sub>$1</sub>');
   s = s.replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
@@ -115,7 +115,7 @@ export function zadania(txt, pref) {
     if (!wyj.trim()) blad('brak wyjaśnienia');
     z.w = bloki(wyj); if (!z.q) blad('brak treści');
     // surowa treść do promptu
-    z.src = tresc.join('\n').replace(/^%%.*$/gm, '[rysunek]').replace(/\{([^{}]*\|[^{}]*)\}/g, (_, o) => '(' + o.replace(/\*/g, '').split('|').join(' / ') + ')').trim(); z.odp = wyj.replace(/^%%.*$/gm, '[rysunek]').trim();
+    z.src = tresc.join('\n').replace(/^%% (.*)$/gm, '[rysunek: $1]').replace(/\\-/g, '').replace(/\{([^{}]*\|[^{}]*)\}/g, (_, o) => '(' + o.replace(/\*/g, '').split('|').join(' / ') + ')').trim(); z.odp = wyj.replace(/^%% (.*)$/gm, '[rysunek: $1]').replace(/\\-/g, '').trim();
     out.push(z);
   });
   return out;

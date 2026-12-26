@@ -46,7 +46,7 @@ const notatki = () => h('div', {}, wstecz('#/tematy', 'Tematy'), h('h1', {}, 'No
 function dosw(nr) {
   const d = T.dosw.find(q => q.nr === nr); if (!d) return brak(); const b = h('article.tresc', { html: d.b }), c = h('div');
   c.append(h('p', {}, 'Zanim odkryjesz wynik, powiedz na głos, co zobaczysz, i zapisz równania reakcji.'), h('button.btn.gl', { onclick: () => { P.zmien(s => { s.x[nr] = Date.now(); }); c.replaceChildren(b); } }, 'Pokaż obserwacje i wnioski'));
-  return h('div', {}, wstecz('#/tematy', 'Tematy'), h('h1', { html: `Doświadczenie ${d.nr}. ${d.n}` }), h('article.tresc', { style: 'margin-top:14px', html: d.a }), c, h('div.rzad', { style: 'margin-top:26px' }, d.temat ? h('a.btn', { href: `#/t/${d.temat}` }, 'Temat: ' + (T.tematy.find(t => t.id === d.temat)?.n || d.temat)) : null, nr < T.dosw.length ? h('a.btn.pod', { href: `#/d/${nr + 1}` }, 'Następne') : null));
+  return h('div', {}, wstecz('#/tematy', 'Tematy'), h('h1', { html: `Doświadczenie\u00a0${d.nr}. ${d.n}` }), h('article.tresc', { style: 'margin-top:14px', html: d.a }), c, h('div.rzad', { style: 'margin-top:26px' }, d.temat ? h('a.btn', { href: `#/t/${d.temat}` }, 'Temat: ' + (T.tematy.find(t => t.id === d.temat)?.n || d.temat)) : null, nr < T.dosw.length ? h('a.btn.pod', { href: `#/d/${nr + 1}` }, 'Następne') : null));
 }
 
 // --- sesja zadań ---
@@ -74,8 +74,9 @@ function sesja(ids, { tytul, wroc, koniec, diag } = {}) {
 }
 const zadaniaTematu = id => { const t = T.tematy.find(q => q.id === id); if (!t) return brak(); const s = P.stan().z, nowe = t.z.filter(z => !s[z.id]), sl = t.z.filter(z => s[z.id] && s[z.id][2] < 1); const L = nowe.length ? nowe : sl.length ? sl : t.z; return sesja(L.map(z => z.id), { tytul: t.n, wroc: `#/t/${id}`, koniec: t.n }); };
 const powtorka = () => { const L = P.doPowtorki().slice(0, 15); L.mieszane = true; return sesja(L, { wroc: '#/dzis', koniec: 'Powtórka skończona' }); };
+const DIAG_I = ['I-05', 'I-06', 'I-07', 'I-08', 'I-09', 'I-10', 'I-11', 'I-13', 'I-14', 'I-15']; // z etapu I tylko to, co najczęściej wraca na rejonowym
 function test() {
-  const wyb = [2, 1].flatMap(e => T.tematy.filter(t => t.etap === e).map(t => t.z.find(z => autoOcena(z) && z.poz === 2 && z.typ !== 'otwarte') || t.z.find(z => autoOcena(z))).filter(Boolean).slice(0, e === 2 ? 15 : 10)).map(z => z.id); wyb.mieszane = true;
+  const wyb = [2, 1].flatMap(e => T.tematy.filter(t => t.etap === e && (e === 2 || DIAG_I.includes(t.id))).map(t => t.z.find(z => autoOcena(z) && z.poz === 2 && z.typ !== 'otwarte') || t.z.find(z => autoOcena(z))).filter(Boolean)).map(z => z.id); wyb.mieszane = true;
   return sesja(wyb, { wroc: '#/dzis', koniec: 'Test diagnostyczny', diag: (L, w) => P.zmien(s => { s.g = { t: Date.now(), w: Object.fromEntries(L.map(({ t }, i) => [t.id, w[i]])) }; delete s.p[P.dzien()]; }) });
 }
 // --- postęp i urządzenia ---

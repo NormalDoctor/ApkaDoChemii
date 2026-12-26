@@ -42,11 +42,11 @@ export function zadanie(z, { odp, zmiana = () => { } } = {}) {
     })));
   } else if (z.typ === 'pola') {
     cialo.append(h('div.pola', {}, z.f.map((f, i) => {
-      const chem = f.k === 'r' || f.k === 'w', p = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', value: o[i] || '', placeholder: f.k === 'l' ? 'liczba i jednostka' : f.k === 'r' ? 'np. 2H2 + O2 -> 2H2O' : f.k === 'w' ? 'np. H2SO4' : '' });
+      const chem = f.k === 'r' || f.k === 'w', p = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', value: o[i] || '', placeholder: f.k === 'l' ? (f.u ? 'liczba i jednostka' : 'liczba') : f.k === 'r' ? 'np. 2H2 + O2 -> 2H2O' : f.k === 'w' ? 'np. H2SO4' : '' });
       const pd = chem ? h('div.podg', { html: podglad(p.value) }) : null, kl = chem ? klawiatura(p, f.k === 'w') : null; if (kl) { kl.hidden = true; kl.style.display = 'none'; p.addEventListener('focus', () => { cialo.querySelectorAll('.klaw').forEach(x => { x.style.display = 'none'; }); kl.style.display = ''; }); }
       p.addEventListener('input', () => { o[i] = p.value; if (pd) pd.innerHTML = podglad(p.value); zmiana(o); });
       const k = h('div.oc'); pokazy.push(oc => { const c = oc.cz[i]; p.disabled = true; if (kl) kl.style.display = 'none'; k.className = 'oc ' + (c.ok ? 'ok' : 'nie'); k.innerHTML = (c.ok ? '✓ dobrze' : '✗ ') + (c.msg ? (c.ok ? '. ' : '') + c.msg.replace(/</g, '&lt;') + ' ' : ' ') + (c.ok ? '' : `Poprawnie: <b>${f.w}</b>`); });
-      return h('label', {}, (f.e || z.f.length > 1 || chem) ? h('span', { html: f.e || (f.k === 'r' ? 'Równanie reakcji' : f.k === 'w' ? 'Wzór' : 'Odpowiedź') }) : h('span', {}, f.k === 'l' ? 'Wynik z jednostką' : 'Odpowiedź'), p, pd, kl, k);
+      return h('label', {}, (f.e || z.f.length > 1 || chem) ? h('span', { html: f.e || (f.k === 'r' ? 'Równanie reakcji' : f.k === 'w' ? 'Wzór' : 'Odpowiedź') }) : h('span', {}, f.k === 'l' ? (f.u ? 'Wynik z jednostką' : 'Wynik') : 'Odpowiedź'), p, pd, kl, k);
     })));
   } else if (z.typ === 'otwarte') {
     const a = h('textarea', { 'aria-label': 'Twoje rozwiązanie', placeholder: 'Rozwiąż tutaj albo na kartce', value: o || '' }); a.addEventListener('input', () => { o = a.value; zmiana(o); }); cialo.append(a);
@@ -55,6 +55,7 @@ export function zadanie(z, { odp, zmiana = () => { } } = {}) {
 }
 
 export function ocen(z, o) { // {p, samo, cz}
+  o ??= puste(z);
   if (z.typ === 'abcd') return { p: o === z.d ? z.p : 0, cz: [] };
   const licz = (dobre) => { const zle = dobre.filter(x => !x).length; return zle === 0 ? z.p : z.p === 1 || zle === dobre.length ? 0 : Math.max(0, z.p - zle); };
   if (z.typ === 'pf') return { p: licz(z.d.map((d, i) => o[i] === d)), cz: [] };

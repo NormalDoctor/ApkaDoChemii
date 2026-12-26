@@ -26,6 +26,8 @@ const wart = s => { const o = {}; for (const m of s.matchAll(/(?:^|\s)(\w+)=((?:
 const linie = (s, n = 18) => { const w = s.split(' '); const L = ['']; for (const x of w) { if ((L[L.length - 1] + ' ' + x).trim().length > n) L.push(x); else L[L.length - 1] = (L[L.length - 1] + ' ' + x).trim(); } return L.filter(Boolean); };
 
 const R = {};
+// kropkowanie, dzięki któremu biały osad widać na białym tle
+const ziarna = (x, y, w) => { let o = ''; for (let r = 0; r < w; r++) for (let k = 0; k < 6; k++) { const px = x + 5 + k * 4.8 + (r % 2) * 2.4, py = y + r * 4.6; if (Math.abs(px - x - 17) < 13 - (r >= w - 1 ? 4 : 0)) o += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r=".9" fill="#8A93A6"/>`; } return o; };
 // probówki: c=ciecz o=osad g=gaz m=blaszka b=pęcherzyki t=ogrzewanie w=ścianki pokryte wodą p=podpis h=poziom s=ciało stałe (proszek)
 R.probowki = a => {
   const P = a.split(' ; ').map(wart), dx = P.length > 4 ? 78 : 96, W = P.length * dx + 8;
@@ -33,11 +35,12 @@ R.probowki = a => {
   P.forEach((p, i) => {
     const x = 4 + i * dx + dx / 2 - 17, y0 = 12, h = 116, poz = +(p.h || 64), yc = y0 + h - poz;
     if (p.g) b += `<rect x="${x + 2}" y="${y0 + 4}" width="30" height="${h - 20}" fill="${kol(p.g)}" opacity=".55"/>`;
-    if (p.c) b += `<path d="M${x + 2} ${yc}h30v${poz - 17}a15 15 0 0 1-30 0z" fill="${kol(p.c)}"/>`;
-    if (p.o) b += `<path d="M${x + 2} ${y0 + h - 30}q15-7 30 0v13a15 15 0 0 1-30 0z" fill="${kol(p.o)}" stroke="var(--rys2)" stroke-width=".7"/>`;
-    if (p.s) b += `<path d="M${x + 2} ${y0 + h - 20}q15-9 30 0v3a15 15 0 0 1-30 0z" fill="${kol(p.s)}" stroke="var(--rys2)" stroke-width=".7"/>`;
+    if (p.c) b += `<path d="M${x + 2} ${yc}h30v${poz - 17}a15 15 0 0 1-30 0z" fill="${p.c === 'bialy' ? '#E4E8EE' : kol(p.c)}"/>`;
+    if (p.c === 'bialy') for (let q = 0; q < 34; q++) b += `<circle cx="${x + 5 + (q * 11 + q * q * 3) % 25}" cy="${yc + 5 + ((q * 17 + q * q) % (poz - 16))}" r="1.3" fill="#fff" stroke="#8A93A6" stroke-width=".5"/>`;
+    if (p.o) b += `<path d="M${x + 2} ${y0 + h - 30}q15-7 30 0v13a15 15 0 0 1-30 0z" fill="${kol(p.o)}" stroke="var(--rys2)" stroke-width="${p.o === 'bialy' ? 1.2 : .7}"/>` + (p.o === 'bialy' ? ziarna(x, y0 + h - 22, 4) : '');
+    if (p.s) b += `<path d="M${x + 2} ${y0 + h - 20}q15-9 30 0v3a15 15 0 0 1-30 0z" fill="${kol(p.s)}" stroke="var(--rys2)" stroke-width="${p.s === 'bialy' ? 1.2 : .7}"/>` + (p.s === 'bialy' ? ziarna(x, y0 + h - 16, 3) : '');
     if (p.m) { b += `<rect x="${x + 12}" y="${yc - 26}" width="10" height="${poz + 8}" fill="${kol(p.m)}" stroke="var(--rys)" stroke-width=".8"/>`; if (p.n) b += `<rect x="${x + 9.5}" y="${yc + 6}" width="15" height="${poz - 22}" rx="3" fill="${kol(p.n)}"/>`; }
-    if (p.b) for (const [bx, by, r] of [[8, 14, 2.6], [22, 22, 2], [14, 32, 2.8], [25, 40, 2.2], [9, 44, 2], [18, 6, 2.2]]) if (by < poz - 6) b += `<circle cx="${x + bx}" cy="${yc + by}" r="${r}" fill="#fff" stroke="var(--rys)" stroke-width=".8"/>`;
+    if (p.b) for (const [bx, by, r] of [[8, 14, 2.6], [22, 22, 2], [14, 32, 2.8], [25, 40, 2.2], [9, 44, 2], [18, 6, 2.2]]) if (by < poz - 6) b += `<circle cx="${x + bx}" cy="${yc + by}" r="${r}" fill="#fff" stroke="#17203A" stroke-width=".8"/>`;
     if (p.w) for (const [bx, by] of [[5, 14], [28, 20], [6, 30], [29, 36], [16, 10]]) b += `<ellipse cx="${x + bx}" cy="${y0 + by}" rx="1.8" ry="2.6" fill="#6FB3E0"/>`;
     b += `<path d="M${x - 3} ${y0}h40M${x} ${y0}v${h - 17}a17 17 0 0 0 34 0V${y0}" fill="none" stroke="var(--rys)" stroke-width="1.8"/>`;
     let yt = y0 + h + 20;
@@ -89,6 +92,26 @@ R.lewis = a => {
     b += T(x0 + sz / 2, H - 4, wz(n), 'text-anchor="middle" fill-opacity=".75"'); x0 += sz + 62;
   }
   return svg(x0 - 30, H + 2, b, 'Wzory elektronowe: ' + N.join(', '));
+};
+// wzory strukturalne kwasów: "H2SO4 HNO3 ...", po dwa w wierszu
+const HO = [['H', 0, 0], ['O', 38, 0]], OH = [['O', 122, 0], ['H', 160, 0]];
+const STR = {
+  HCl: [[['H', 56, 0], ['Cl', 104, 0]], [[0, 1, 1]]], H2S: [[['H', 40, 0], ['S', 80, 0], ['H', 120, 0]], [[0, 1, 1], [1, 2, 1]]],
+  H2SO4: [[...HO, ['S', 80, 0], ...OH, ['O', 80, -42], ['O', 80, 42]], [[0, 1, 1], [1, 2, 1], [2, 3, 1], [3, 4, 1], [2, 5, 2], [2, 6, 2]]],
+  H2SO3: [[...HO, ['S', 80, 0], ...OH, ['O', 80, -42]], [[0, 1, 1], [1, 2, 1], [2, 3, 1], [3, 4, 1], [2, 5, 2]]],
+  H2CO3: [[...HO, ['C', 80, 0], ...OH, ['O', 80, -42]], [[0, 1, 1], [1, 2, 1], [2, 3, 1], [3, 4, 1], [2, 5, 2]]],
+  HNO3: [[...HO.map(([s, x, y]) => [s, x + 14, y]), ['N', 94, 0], ['O', 126, -32], ['O', 126, 32]], [[0, 1, 1], [1, 2, 1], [2, 3, 2], [2, 4, 2]]],
+  H3PO4: [[...HO, ['P', 80, 0], ...OH, ['O', 80, -42], ['O', 80, 42], ['H', 118, 42]], [[0, 1, 1], [1, 2, 1], [2, 3, 1], [3, 4, 1], [2, 5, 2], [2, 6, 1], [6, 7, 1]]],
+};
+R.strukt = a => {
+  const N = a.split(' '), kol = Math.min(2, N.length), wys = N.some(n => /^(H2SO4|H3PO4)$/.test(n)) ? 142 : 116; let b = '';
+  N.forEach((n, i) => {
+    const [at, w] = STR[n], x0 = (i % kol) * 200 + 20, cy = Math.floor(i / kol) * wys + 58;
+    for (const [p, q, r] of w) { const [s1, x1, y1] = at[p], [s2, x2, y2] = at[q], L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, od = s => s === 'Cl' ? 15 : 12; for (let k = 0; k < r; k++) { const o = (k - (r - 1) / 2) * 5.5; b += `<line x1="${(x0 + x1 + ux * od(s1) - uy * o).toFixed(1)}" y1="${(cy + y1 + uy * od(s1) + ux * o).toFixed(1)}" x2="${(x0 + x2 - ux * od(s2) - uy * o).toFixed(1)}" y2="${(cy + y2 - uy * od(s2) + ux * o).toFixed(1)}" stroke="var(--rys)" stroke-width="2"/>`; } }
+    at.forEach(([s, x, y]) => { b += T(x0 + x, cy + y + 6, s, 'text-anchor="middle" font-size="17" font-weight="600"'); });
+    b += T(x0 + 80, cy + (wys === 142 ? 74 : 48), wz(n), 'text-anchor="middle" fill-opacity=".75"');
+  });
+  return svg(kol * 200, Math.ceil(N.length / kol) * wys, b, 'Wzory strukturalne: ' + N.join(', '));
 };
 // wykres: "x=Czas, min;0;12;2 y=Objętość;0;500;100 | nazwa: 0,0 2,10 | nazwa2: ..."
 export function wykres({ x, y, s, punkty, bez }) {

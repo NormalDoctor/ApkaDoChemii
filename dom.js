@@ -1,6 +1,7 @@
 export function h(tag, atr = {}, ...dz) {
   const [t, ...kl] = tag.split('.'); const e = document.createElement(t || 'div'); if (kl.length) e.className = kl.join(' ');
   for (const [k, v] of Object.entries(atr || {})) {
+    if (k.startsWith('aria-') && typeof v === 'boolean') { e.setAttribute(k, String(v)); continue; }
     if (v == null || v === false) continue;
     if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'value') e.value = v; else e.setAttribute(k, v === true ? '' : v);
   }
