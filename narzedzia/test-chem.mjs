@@ -1,4 +1,4 @@
-import { ladnie, porzadek, fmt, parseEquation, bilans, sprawdzRownanie, sprawdzIlosc, sprawdzTekst, sprawdzWzor, M, M0, bilansJadrowy } from '../chem.js';
+import { ladnaIlosc, podzielIlosc, porzadekIlosci, ladnie, porzadek, fmt, parseEquation, bilans, sprawdzRownanie, sprawdzIlosc, sprawdzTekst, sprawdzWzor, M, M0, bilansJadrowy } from '../chem.js';
 let zle = 0; const t = (n, w) => { if (!w) { zle++; console.log('BŁĄD:', n); } };
 const b = s => bilans(parseEquation(s)).ok;
 t('b1', b('2Na + 2H2O -> 2NaOH + H2')); t('b2', !b('H2 + O2 -> H2O')); t('b3', b('CuSO4·5H2O -> CuSO4 + 5H2O'));
@@ -15,6 +15,13 @@ t('r14', r('Fe + Cu2+ -> Fe2+ + Cu', 'Fe + Cu^2+ -> Fe^2+ + Cu').ok); t('r15', r
 t('i1', sprawdzIlosc('13,3 %', { v: 13.3, u: '%', tol: .1 }).ok); t('i2', sprawdzIlosc('13.3', { v: 13.3, u: '%', tol: .1 }).blisko); t('i3', sprawdzIlosc('1 000 cm3', { v: 1000, u: 'cm³' }).ok);
 t('i4', sprawdzIlosc('x = 5,0 g', { v: 5, u: 'g' }).ok); t('i5', sprawdzIlosc('3,01·10^23', { v: 3.01e23 }).ok);
 t('t1', sprawdzTekst('Siarczan (VI) miedzi (II)', ['siarczan(VI) miedzi(II)']).ok); t('t2', sprawdzTekst('zolty', ['żółty']).ok);
+// liczba i jednostka: rozdzielanie i zapis w polu
+for (const [w, n, u] of [['120 g', '120', 'g'], ['120g', '120', 'g'], ['g/cm³', '', 'g/cm³'], ['', '', ''], ['−5,5 °C', '−5,5', '°C'], ['2,5 · 10^3 g', '2,5 · 10^3', 'g'], ['17 100 lat', '17 100', 'lat'], ['−', '−', '']]) t('podziel ' + w, JSON.stringify(podzielIlosc(w)) === JSON.stringify([n, u]));
+for (const [w, o] of [['1.5 g/cm3', '1,5 g/cm³'], ['120 cm^3', '120 cm³'], ['20 oC', '20 °C'], ['-5', '−5'], ['5.', '5,']]) t('ladnaIlosc ' + w, ladnaIlosc(w) === o); t('odstęp', porzadekIlosci('120cm³') === '120 cm³' && porzadekIlosci('7') === '7');
+t('i6', sprawdzIlosc('−5 °C', { v: -5, u: '°C' }).ok); t('i7', sprawdzIlosc('', { v: 5, u: 'g' }).msg === 'Brak odpowiedzi.'); t('i8', sprawdzIlosc('g', { v: 5 }).msg === 'Wpisz liczbę.');
+// nazwy: literówka przechodzi, wartościowość musi się zgadzać
+const fe = ['tlenek żelaza(III)', 'tritlenek diżelaza']; t('n1', sprawdzTekst('tlenek żleaza (III)', fe).ok && sprawdzTekst('tlenek żelza(III)', fe).msg.includes('pisownię')); t('n2', !sprawdzTekst('tlenek żelaza(II)', fe).ok && !sprawdzTekst('tlenek żelza(II)', fe).ok);
+t('n3', sprawdzTekst('tlenek żelaza', fe).msg.includes('Brakuje')); t('n4', !sprawdzTekst('tlenek żelaza III', fe).ok && sprawdzTekst('tlenek żelaza III', fe).msg.includes('nawiasie')); t('n5', !sprawdzTekst('siarczek potasu', ['siarczan potasu']).ok && !sprawdzTekst('tlan', ['tlen']).ok && !sprawdzTekst('wodorosiarczek(VI) sodu', ['wodorosiarczan(VI) sodu']).ok); t('n6', sprawdzTekst('hexahydrat chlorku kobaltu(II)', ['heksahydrat chlorku kobaltu(II)']).ok);
 t('w1', sprawdzWzor('CuSO4*5H2O', ['CuSO4·5H2O']).ok); t('w2', sprawdzWzor('so4', ['SO4^2-']).ok === false); t('w3', sprawdzWzor('HPO42-', ['HPO4^2-']).ok);
 t('M', Math.abs(M0('CuSO4·5H2O') - 250) < 1e-9 && Math.abs(M('H2O') - 18) < 1e-9); t('j', bilansJadrowy('^226_88Ra -> ^222_86Rn + ^4_2He') && bilansJadrowy('^14_6C -> ^14_7N + ^0_-1e'));
 const l = (w, o) => t(`ladnie ${w} → ${ladnie(w)}`, ladnie(w) === o);

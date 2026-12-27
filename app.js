@@ -1,5 +1,5 @@
-import { h, $, pkt, odm, powiadom, kopiuj, pytanie, karta } from './dom.js';
-import { zadanie, ocen, autoOcena, czyPelne, panelSamo } from './zadanie.js';
+import { h, $, pkt, odm, powiadom, schowaj, kopiuj, pytanie, karta } from './dom.js';
+import { zadanie, ocen, autoOcena, czyPelne, czyPuste, panelSamo } from './zadanie.js';
 import * as P from './postep.js';
 import * as Sync from './sync.js';
 import * as Egz from './egzamin.js';
@@ -77,22 +77,32 @@ function sesja(ids, { klucz, tytul, wroc, koniec, diag, mieszane } = {}) {
   const L = ids.map(i => wszystkie().get(i)).filter(Boolean), wyn = wzn ? [...wzn.w] : []; let i = wzn ? wzn.i : 0; ids = L.map(q => q.z.id);
   const zapamietaj = (o = null, sp = 0) => P.zmien(s => { s.s[klucz] = { id: ids, i, w: [...wyn], o, sp, m: Date.now() }; });
   if (!L.length) return h('div', {}, wstecz(wroc, 'Wróć'), h('h1', {}, 'Nic do powtórki'), h('p', { style: 'margin-top:12px' }, 'Wszystkie zadania są odświeżone. Wróć tu jutro albo weź następny temat.'), h('div.rzad', {}, h('a.btn.gl', { href: '#/dzis' }, 'Plan na dziś')));
-  document.body.classList.add('skupienie'); const el = h('div');
+  document.body.classList.add('skupienie'); const el = h('div'); let klawisze = null;
+  const naKlawisz = e => { if (el.isConnected) klawisze?.(e); else document.removeEventListener('keydown', naKlawisz); }; document.addEventListener('keydown', naKlawisz);
   const pokaz = () => {
     if (i >= L.length) return podsum(); const { z, t } = L[i]; let g = false, oc = null, samoP = null;
     const odp = wzn?.o ?? undefined, bylo = wzn?.sp, nr = i; wzn = null;
-    const k = zadanie(z, { odp, zmiana: o => { if (g || nr !== i) return; spr.disabled = !czyPelne(z, o); zapamietaj(Array.isArray(o) ? [...o] : o); } }); const spr = h('button.btn.mal', { onclick: () => g ? dalej() : sprawdz(), disabled: z.typ !== 'otwarte' && !(odp != null && czyPelne(z, odp)) }, z.typ === 'otwarte' ? 'Pokaż rozwiązanie' : 'Sprawdź'), wy = h('div');
-    const zapisz = p => { samoP = p; }; const dalej = () => { const p = oc.samo ? (samoP ?? oc.p) : oc.p; wyn[i] = p / z.p; if (!diag) P.zapiszWynik(z.id, p / z.p); i++; if (i < L.length) zapamietaj(); pokaz(); scrollTo(0, 0); };
+    const k = zadanie(z, { odp, zmiana: o => { if (g || nr !== i) return; schowaj(); nw.hidden = czyPelne(z, o); zapamietaj(Array.isArray(o) ? [...o] : o); } });
+    // „Sprawdź” działa zawsze: przy niepełnej odpowiedzi pokazuje, czego brakuje. „Nie wiem” znika, gdy odpowiedź jest pełna.
+    const spr = h('button.btn.mal', { onclick: () => g ? (oc.samo && samoP == null ? doOceny() : dalej()) : probuj() }, z.typ === 'otwarte' ? 'Pokaż rozwiązanie' : 'Sprawdź'), wy = h('div'), nw = h('button.btn.pod', { onclick: () => sprawdz() }, 'Nie wiem'); nw.hidden = czyPelne(z, k.odp());
+    const probuj = () => { const n = k.wskaz(); if (!n || z.typ === 'otwarte') sprawdz(); else powiadom(z.typ === 'abcd' ? 'Zaznacz odpowiedź albo wybierz „Nie wiem”.' : `Uzupełnij jeszcze ${odm(n, 'odpowiedź', 'odpowiedzi', 'odpowiedzi')} albo wybierz „Nie wiem”.`); };
+    const doOceny = () => { const s = $('.samo', wy); s.classList.add('brak'); s.scrollIntoView({ block: 'center', behavior: 'smooth' }); powiadom('Zaznacz, ile punktów dajesz za to rozwiązanie.'); };
+    const zapisz = p => { samoP = p; schowaj(); }; const dalej = () => { const p = oc.samo ? (samoP ?? oc.p) : oc.p; wyn[i] = p / z.p; if (!diag) P.zapiszWynik(z.id, p / z.p); i++; if (i < L.length) zapamietaj(); pokaz(); scrollTo(0, 0); };
     const sprawdz = () => {
-      oc = ocen(z, k.odp()); g = true; k.pokaz(oc); zapamietaj(k.odp(), 1); const peln = oc.p === z.p; samoP = oc.samo && z.typ === 'otwarte' ? null : oc.p;
-      const w = h('div.wynik' + (z.typ === 'otwarte' ? '' : peln ? '.ok' : oc.p ? '' : '.nie'), {}, h('h3', {}, z.typ === 'otwarte' ? 'Rozwiązanie wzorcowe' : peln ? 'Dobrze' : oc.p ? `${pkt(oc.p)} z ${z.p}` : 'Nie tym razem'), h('div.tresc', { html: z.w }), oc.samo ? panelSamo(z, z.typ === 'otwarte' ? -1 : oc.p, p => { zapisz(p); spr.disabled = false; }) : null);
-      wy.replaceChildren(w); spr.textContent = i === L.length - 1 ? 'Zakończ' : 'Dalej'; spr.className = 'btn gl'; spr.disabled = oc.samo && samoP == null; w.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      schowaj(); oc = ocen(z, k.odp()); g = true; nw.remove(); const pusta = z.typ !== 'otwarte' && czyPuste(z, k.odp()); k.pokaz(oc); zapamietaj(k.odp(), 1); const peln = oc.p === z.p; samoP = oc.samo && z.typ === 'otwarte' ? null : oc.p;
+      const w = h('div.wynik' + (z.typ === 'otwarte' || pusta ? '' : peln ? '.ok' : oc.p ? '' : '.nie'), {}, h('h3', {}, z.typ === 'otwarte' ? 'Rozwiązanie wzorcowe' : pusta ? 'Rozwiązanie' : peln ? 'Dobrze' : oc.p ? `${pkt(oc.p)} z ${z.p}` : 'Nie tym razem'), h('div.tresc', { html: z.w }), oc.samo && !pusta ? panelSamo(z, z.typ === 'otwarte' ? -1 : oc.p, zapisz) : null);
+      wy.replaceChildren(w); spr.textContent = i === L.length - 1 ? 'Zakończ' : 'Dalej'; spr.className = 'btn gl'; w.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     };
     el.replaceChildren(h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('a.wstecz', { href: wroc, style: 'margin-top:0' }, '‹ ' + (tytul || 'Wróć')), h('button.btn.pod', { onclick: oknoTablic, style: 'min-height:40px;padding:6px 14px' }, 'Tablice')), h('div.pasek', { role: 'img', 'aria-label': `Zadanie ${i + 1} z ${L.length}` }, L.map((_, q) => h('i', { class: q === i ? 't' : wyn[q] == null ? '' : wyn[q] >= 1 ? 'ok' : wyn[q] > 0 ? 'cz' : 'nie' }))),
-      h('div.meta', {}, h('span', {}, `Zadanie ${i + 1} z ${L.length}` + (mieszane ? `: ${t.n}` : '')), h('span', {}, pkt(z.p))), k.el, wy, h('div.dol', {}, spr));
+      h('div.meta', {}, h('span', {}, `Zadanie ${i + 1} z ${L.length}` + (mieszane ? `: ${t.n}` : '')), h('span', {}, pkt(z.p))), k.el, wy, h('div.dol', {}, nw, spr));
+    klawisze = e => { // laptop: Enter sprawdza i przechodzi dalej, A–D zaznacza odpowiedź
+      const c = e.target.closest?.('button,a,summary,input,textarea,dialog'), opcja = c?.getAttribute('role') === 'radio'; if ((c && !opcja) || e.ctrlKey || e.metaKey || e.altKey || $('dialog[open]')) return;
+      if (e.key === 'Enter' && opcja && !g && c.getAttribute('aria-checked') !== 'true') return; // Enter na niezaznaczonej opcji ją zaznacza
+      if (e.key === 'Enter') { e.preventDefault(); spr.click(); } else if (z.typ === 'abcd' && !g) { const n = 'abcd'.indexOf(e.key.toLowerCase()); if (n >= 0 && e.key.length === 1) k.el.querySelectorAll('.opc button')[n].click(); }
+    };
     if (bylo) sprawdz();
   };
-  const podsum = () => { document.body.classList.remove('skupienie'); const d = wyn.filter(x => x >= 1).length, zle = L.filter((_, q) => wyn[q] < 1); zamknijSesje(klucz);
+  const podsum = () => { klawisze = null; document.body.classList.remove('skupienie'); const d = wyn.filter(x => x >= 1).length, zle = L.filter((_, q) => wyn[q] < 1); zamknijSesje(klucz);
     if (diag) { L.forEach(({ z }, q) => P.zapiszWynik(z.id, wyn[q])); diag(L, wyn); } // wyniki testu liczą się dopiero po całości
     el.replaceChildren(h('h1', {}, koniec || 'Koniec zestawu'), h('p.duza', { style: 'margin:18px 0 8px' }, `${d} z ${L.length}`), h('p', {}, zle.length ? 'Zadania z błędem wrócą jutro w powtórce.' : 'Wszystko dobrze. Te zadania wrócą dopiero za kilka dni.'),
       zle.length ? h('ul.lista', {}, zle.map(({ z, t }) => h('li', {}, h('details', { style: 'padding:6px 0' }, h('summary', {}, (mieszane ? t.n + ': ' : '') + 'zadanie ' + z.id.split('-').pop()), h('div.tresc', { html: z.q + '<hr style="border:0;border-top:1px solid var(--linia)">' + z.w }))))) : null,

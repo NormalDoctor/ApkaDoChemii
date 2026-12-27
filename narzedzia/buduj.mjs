@@ -82,7 +82,7 @@ export function zadania(txt, pref) {
       if (typ === 'abcd' && (m = l.match(/^([-*]) (.*)$/))) opcje.push([m[1] === '*', m[2]]);
       else if (typ === 'pf' && (m = l.match(/^([PF])\| (.*)$/))) zd.push([m[1] === 'P', m[2]]);
       else if (typ === 'pary' && (m = l.match(/^(.*?) => (.*)$/))) pary.push([m[1].trim(), m[2].trim()]);
-      else if (typ === 'pola' && (m = l.match(/^=([ltrw]) (?:\[([^\]]*)\] )?(.*)$/))) pola.push([m[1], m[2] || '', m[3].trim()]);
+      else if (typ === 'pola' && (m = l.match(/^=([ltrwo]) (?:\[([^\]]*)\] )?(.*)$/))) pola.push([m[1], m[2] || '', m[3].trim()]);
       else if (typ === 'pola' && (m = l.match(/^licz: (.*)$/))) pola[pola.length - 1][3] = m[1];
       else if ((m = l.match(/^\$ (\d): (.*)$/))) krit.push([+m[1], m[2]]);
       else tresc.push(l);
@@ -106,7 +106,9 @@ export function zadania(txt, pref) {
           if (li) { const tol = f.tol ?? Math.max(Math.abs(f.v) * .005, 1e-9); for (const tab of [0, 1]) { stat.licz++; const y = oblicz(li, tab); if (!(Math.abs(y - f.v) <= tol + 1e-9)) blad(`wynik ${f.v} ≠ ${(+y).toPrecision(6)} (${tab ? 'masy całkowite' : 'masy z tablicy'}), tolerancja ${tol}`); } } else uwagi.push(id + ': liczba bez kontroli');
         } else if (k === 'r') { f.v = w.split(' | '); for (const r of f.v) sprawdzChem(r); f.w = fmt(f.v[0]); }
         else if (k === 'w') { f.v = w.split(' | '); f.v.forEach(x => { try { parseFormula(normalizuj(x)); stat.wzory++; } catch (e) { blad(x + ' ' + e.message); } }); f.w = fmt(f.v[0]); }
-        else { f.v = w.split(' | '); f.w = inline(f.v[0]); f.v = f.v.map(x => x.replace(/`/g, '')); }
+        else if (k === 'o') { // kilka możliwych odpowiedzi do dotknięcia: „tak | *nie”
+          const O = w.split(' | '), d = O.filter(x => x.startsWith('*')); if (d.length !== 1 || O.length < 2) blad('opcje pola: ' + w); f.k = 't'; f.o = O.map(x => inline(x.replace(/^\*/, ''))); f.v = [d[0].slice(1)]; f.w = inline(f.v[0]); if (/[<`]/.test(f.v[0])) blad('opcja pola musi być zwykłym tekstem');
+        } else { f.v = w.split(' | '); f.w = inline(f.v[0]); f.v = f.v.map(x => x.replace(/`/g, '')); if (/kwas|tlen|siarcz|azotan|chlor|węglan|fosforan|hydrat/.test(f.v[0])) f.n = 1; } // n: nazwa związku, pole dostaje przyciski z wartościowością
         return f;
       });
     } else if (typ !== 'otwarte' && typ !== 'wybor') blad('nieznany typ ' + typ);

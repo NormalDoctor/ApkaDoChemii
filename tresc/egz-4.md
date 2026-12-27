@@ -3,7 +3,7 @@
 @ pola 1 1 temat=I-05
 Drobina ma 26 protonów, 30 neutronów i 23 elektrony. Podaj symbol pierwiastka i ładunek tej drobiny.
 =w [symbol pierwiastka] Fe
-=t [ładunek] 3+ | +3
+=o [ładunek] 1+ | 2+ | *3+ | 1− | 2− | 3−
 >> Z = 26 to żelazo. Protonów jest o 3 więcej niż elektronów, więc drobina jest kationem `Fe^3+`.
 
 @ abcd 1 1 temat=I-06

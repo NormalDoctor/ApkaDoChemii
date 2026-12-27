@@ -21,7 +21,7 @@ export function wz(s) {
   return out;
 }
 const T = (x, y, s, o = '') => `<text x="${x}" y="${y}" ${o}>${s}</text>`;
-const svg = (w, h, body, opis = '', cls = '') => `<figure class="rys ${cls}"><svg viewBox="0 0 ${w} ${h}" style="max-width:${w}px" role="img" aria-label="${e(opis)}">${body}</svg></figure>`;
+const svg = (w, h, body, opis = '', cls = '', atr = '', maks = w) => `<figure class="rys ${cls}"><svg viewBox="0 0 ${w} ${h}" style="max-width:${maks}px"${atr} role="img" aria-label="${e(opis)}">${body}</svg></figure>`;
 const wart = s => { const o = {}; for (const m of s.matchAll(/(?:^|\s)(\w+)=((?:(?!\s\w+=).)*)/g)) o[m[1]] = m[2].trim(); return o; };
 const linie = (s, n = 18) => { const w = s.split(' '); const L = ['']; for (const x of w) { if ((L[L.length - 1] + ' ' + x).trim().length > n) L.push(x); else L[L.length - 1] = (L[L.length - 1] + ' ' + x).trim(); } return L.filter(Boolean); };
 
@@ -115,16 +115,16 @@ R.strukt = a => {
 };
 // wykres: "x=Czas, min;0;12;2 y=Objętość;0;500;100 | nazwa: 0,0 2,10 | nazwa2: ..."
 export function wykres({ x, y, s, punkty, bez }) {
-  const W = 460, H = 300, L = 54, B = 44, Rr = s.length > 1 || s[0]?.n ? 62 : 16, Tt = 14;
+  const W = 380, H = 306, L = 52, B = 44, Rr = s.length > 1 || s[0]?.n ? 48 : 14, Tt = 12; // wąski, żeby na telefonie litery były czytelne
   const X = v => L + (v - x.a) / (x.b - x.a) * (W - L - Rr), Y = v => H - B - (v - y.a) / (y.b - y.a) * (H - B - Tt);
   let b = '';
   const f = v => String(Math.round(v * 1000) / 1000).replace('.', ',');
   for (let v = x.a; v <= x.b + 1e-9; v += x.k / 2) b += `<line x1="${X(v)}" x2="${X(v)}" y1="${Tt}" y2="${H - B}" class="siatka${Math.abs(v / x.k - Math.round(v / x.k)) < 1e-6 ? '' : ' mala'}"/>`;
   for (let v = y.a; v <= y.b + 1e-9; v += y.k / 2) b += `<line y1="${Y(v)}" y2="${Y(v)}" x1="${L}" x2="${W - Rr}" class="siatka${Math.abs(v / y.k - Math.round(v / y.k)) < 1e-6 ? '' : ' mala'}"/>`;
-  for (let v = x.a; v <= x.b + 1e-9; v += x.k) b += T(X(v), H - B + 17, f(v), 'text-anchor="middle" font-size="12"');
-  for (let v = y.a; v <= y.b + 1e-9; v += y.k) b += T(L - 7, Y(v) + 4, f(v), 'text-anchor="end" font-size="12"');
+  for (let v = x.a; v <= x.b + 1e-9; v += x.k) b += T(X(v), H - B + 17, f(v), 'text-anchor="middle" font-size="13"');
+  for (let v = y.a; v <= y.b + 1e-9; v += y.k) b += T(L - 6, Y(v) + 4.5, f(v), 'text-anchor="end" font-size="13"');
   b += `<path d="M${L} ${Tt}V${H - B}H${W - Rr}" fill="none" stroke="var(--rys)" stroke-width="1.4"/>`;
-  b += T((L + W - Rr) / 2, H - 6, e(x.t), 'text-anchor="middle" font-size="13"') + T(0, 0, e(y.t), `text-anchor="middle" font-size="13" transform="translate(13 ${(H - B + Tt) / 2}) rotate(-90)"`);
+  b += T((L + W - Rr) / 2, H - 6, e(x.t), 'text-anchor="middle" font-size="13"') + T(0, 0, e(y.t), `text-anchor="middle" font-size="13" transform="translate(12 ${(H - B + Tt) / 2}) rotate(-90)"`);
   let zaj = [];
   s.forEach((q, i) => {
     const P = q.p.map(([u, v]) => [X(u), Y(v)]);
@@ -134,9 +134,9 @@ export function wykres({ x, y, s, punkty, bez }) {
       b += `<path d="${d}" fill="none" stroke="var(--s${i + 1})" stroke-width="2.2"/>`;
     }
     if (punkty) P.forEach(([u, v]) => { b += `<circle cx="${u.toFixed(1)}" cy="${v.toFixed(1)}" r="4" fill="var(--s${i + 1})" stroke="var(--tlo)" stroke-width="1.5"/>`; });
-    if (q.n) { let [u, v] = P[P.length - 1]; v += 4; while (zaj.some(z => Math.abs(z - v) < 14)) v += 5; zaj.push(v); b += T(u + 6, v, wz(q.n), 'font-size="13" font-weight="600"'); }
+    if (q.n) { let [u, v] = P[P.length - 1]; v += 4; while (zaj.some(z => Math.abs(z - v) < 14)) v += 5; zaj.push(v); b += T(u + 5, v, wz(q.n), 'font-size="13" font-weight="600"'); }
   });
-  return svg(W, H, b, `Wykres: ${y.t} w zależności od: ${x.t}`, 'wykres');
+  return svg(W, H, b, `Wykres: ${y.t} w zależności od: ${x.t}`, 'wykres', ` data-p="${L} ${Tt} ${W - Rr} ${H - B}"`, 440);
 }
 const os = s => { const [t, a, b, k] = s.split(';'); return { t: t.trim(), a: +a, b: +b, k: +k }; };
 R.wykres = a => { const [o, ...ser] = a.split(' | '), m = o.match(/x=(.*?) y=(.*?)( punkty)?( bez)?$/); return wykres({ x: os(m[1]), y: os(m[2]), punkty: !!m[3], bez: !!m[4], s: ser.map(q => { const [n, p] = q.includes(':') ? q.split(':') : ['', q]; return { n: n.trim(), p: p.trim().split(' ').map(z => z.split(',').map(Number)) }; }) }); };

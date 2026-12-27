@@ -1,45 +1,64 @@
-// Klawiatura wzorów: zastępuje klawiaturę telefonu w polach na wzory i równania.
-// Cyfra sama trafia we właściwe miejsce: po symbolu lub nawiasie jest indeksem, gdzie indziej współczynnikiem. Ładunki mają osobne klawisze.
-// Układ jest zawsze taki sam i nie ma gotowych reszt kwasowych, żeby klawiatura nie podpowiadała odpowiedzi.
-import { h } from './dom.js';
+// Własna klawiatura zamiast klawiatury telefonu: wzory i równania albo liczby z jednostkami.
+// Wzory: cyfra sama trafia we właściwe miejsce, po symbolu lub nawiasie jest indeksem, gdzie indziej współczynnikiem. Ładunki mają osobne klawisze.
+// Liczby: cyfry obok jednostek. Jednostka zawsze staje za liczbą, a następna ją zamienia, więc nic nie trzeba kasować.
+// Oba układy są zawsze takie same (bez gotowych reszt kwasowych, zawsze komplet jednostek), żeby klawiatura nie podpowiadała odpowiedzi.
+import { h, schowaj } from './dom.js';
 import { UKLAD, pozycja } from './uklad.js';
-import { ladnie, porzadek } from './chem.js';
+import { ladnie, porzadek, jednostka, ladnaIlosc, porzadekIlosci, podzielIlosc } from './chem.js';
 import { LS } from './postep.js';
 
 const CZESTE = 'H O C N S P Cl Na K Mg Ca Ba Al Zn Fe Cu Ag Pb Br I'.split(' ');
+const JEDNOSTKI = ['mg', 'g', 'kg', 't', 'cm³', 'dm³', 'm³', 'g/cm³', '%', '°C', 'u', 's', 'min', 'h', 'dni', 'lat'];
 const LADUNKI = ['⁺', '²⁺', '³⁺', '⁻', '²⁻', '³⁻'], SUB = '₀₁₂₃₄₅₆₇₈₉';
 const PO_SYMBOLU = /[A-Za-z)\]₀-₉]$/;
-const LEWA = /( [+→⇄] |[⁰¹²³⁴-⁹]*[⁺⁻]|[A-Z][a-z]|[\s\S])$/, LEWA_TEKST = /( [+→⇄] |[\s\S])$/, PRAWA = /^( [+→⇄] |[⁰¹²³⁴-⁹]*[⁺⁻]|[A-Z][a-z]|[\s\S])/;
-let kl = null, pole = null, tryb = '', cyfry = [], gotowy = null, dotyk = 0;
+const LEWA = /( [+→⇄] |e⁻|[⁰¹²³⁴-⁹]*[⁺⁻]|[A-Z][a-z]|[\s\S])$/, LEWA_TEKST = /( [+→⇄] |[\s\S])$/, PRAWA = /^( [+→⇄] |e⁻|[⁰¹²³⁴-⁹]*[⁺⁻]|[A-Z][a-z]|[\s\S])/;
+let kl = null, pole = null, tryb = '', cyfry = [], gotowy = null, dotyk = 0; // tryb: rownanie, wzor, tekst, ilosc (liczba z jednostką), liczba
 // zamyka po wyjściu z pola, chyba że to dotknięcie klawisza zabrało mu kursor (zdarza się na iPhonie)
 const poWyjsciu = (p, ms = 0) => setTimeout(() => { if (pole !== p || document.activeElement === p) return; const t = 700 - (Date.now() - dotyk); if (t > 0) poWyjsciu(p, t); else zamknij(); }, ms);
 
-const wzorami = () => LS.get('chemia.klaw') !== 'abc'; // wybór klawiatury zapamiętany na urządzeniu
-const oznacz = () => document.body.classList.toggle('abc', !wzorami());
+// wybór klawiatury zapamiętany na urządzeniu, osobno dla wzorów i dla liczb
+const liczbowy = (t = tryb) => t === 'ilosc' || t === 'liczba', klucz = t => liczbowy(t) ? 'chemia.klawl' : 'chemia.klaw';
+const wlasna = t => LS.get(klucz(t)) !== 'abc', POLA = t => liczbowy(t) ? '.li' : '.wz';
+const wejscie = p => { const t = p.dataset.tr; p.inputMode = wlasna(t) ? 'none' : t === 'liczba' ? 'decimal' : 'text'; };
+const oznacz = () => { document.body.classList.toggle('abc', !wlasna('wzor')); document.body.classList.toggle('abcl', !wlasna('ilosc')); };
 const zazn = () => [pole.selectionStart ?? pole.value.length, pole.selectionEnd ?? pole.value.length];
 const zmieniono = () => pole.dispatchEvent(new Event('input', { bubbles: true }));
 const wpisz = (t, a, b) => { pole.setRangeText(t, a, b, 'end'); zmieniono(); };
-const nastepne = () => { const L = [...(pole.closest('.zad')?.querySelectorAll('input[type=text]:not(:disabled),textarea:not(:disabled)') || [])]; return L[L.indexOf(pole) + 1]; };
+const nastepne = () => { const L = [...(pole.closest('.zad')?.querySelectorAll('input[type=text]:enabled,textarea:enabled') || [])]; return L[L.indexOf(pole) + 1]; };
+
+// Liczba i jednostka trzymane osobno: kursor zawsze wraca do liczby, więc kolejność wpisywania nie ma znaczenia.
+const ustaw = (n, u, k = n.length) => { pole.value = n + (u ? (n ? ' ' : '') + u : ''); pole.setSelectionRange(k, k); zmieniono(); };
+const wLiczbie = f => { let [a, b] = zazn(), [n, u] = podzielIlosc(pole.value); const k = n.length; if (a !== b && b > k) u = ''; f(n.slice(0, Math.min(a, k)), n.slice(Math.min(b, k)), u); };
 
 const AKCJE = {
   znak(t) { const [a, b] = zazn(); wpisz(t, a, b); },
-  cyfra(c) { const [a, b] = zazn(); wpisz(PO_SYMBOLU.test(pole.value.slice(0, a)) ? SUB[c] : c, a, b); },
+  cyfra(c) {
+    if (liczbowy()) return wLiczbie((l, p, u) => ustaw(l + c + p, u, l.length + 1));
+    const [a, b] = zazn(); wpisz(PO_SYMBOLU.test(pole.value.slice(0, a)) ? SUB[c] : c, a, b);
+  },
+  przecinek() { wLiczbie((l, p, u) => { if (/[.,]/.test(l + p)) return; const c = /\d$/.test(l) ? ',' : '0,'; ustaw(l + c + p, u, l.length + c.length); }); },
+  minus() { const [n, u] = podzielIlosc(pole.value); ustaw(/^[−-]/.test(n) ? n.slice(1) : '−' + n, u); },
+  jedn(j) { const [n, u] = podzielIlosc(pole.value), z = u && jednostka(u) === j ? '' : j; ustaw(n, z, n ? n.length + (z ? z.length + 1 : 0) : 0); }, // drugie dotknięcie tej samej jednostki ją zdejmuje
   dzialanie(z) { // „+” i „→” zawsze ze spacjami, a drugie naciśnięcie zamienia znak zamiast go dokładać
     const [a, b] = zazn(), l = pole.value.slice(0, a).replace(/\s*[+→⇄]?\s*$/, ''), p = pole.value.slice(b).replace(/^ +/, ''), n = `${l}${l ? ' ' : ''}${z} `;
     pole.value = n + p; pole.setSelectionRange(n.length, n.length); zmieniono();
   },
-  usun() { const [a, b] = zazn(); if (a !== b) return wpisz('', a, b); if (a) wpisz('', a - pole.value.slice(0, a).match(tryb === 'tekst' ? LEWA_TEKST : LEWA)[0].length, a); },
-  lewo() { const [a] = zazn(), n = a ? a - pole.value.slice(0, a).match(LEWA)[0].length : 0; pole.setSelectionRange(n, n); },
-  prawo() { const [, b] = zazn(), m = pole.value.slice(b).match(PRAWA), n = b + (m ? m[0].length : 0); pole.setSelectionRange(n, n); },
-  gotowe() { const n = tryb !== 'tekst' && nastepne(); if (n) n.focus(); else { const p = pole; zamknij(); p.blur(); } },
+  usun() {
+    if (liczbowy()) { const [a, b] = zazn(), [n, u] = podzielIlosc(pole.value); return a === b && u && (a > n.length || !n) ? ustaw(n, '') : wLiczbie((l, p, j) => { if (a === b) l = l.slice(0, -1); ustaw(l + p, j, l.length); }); }
+    const [a, b] = zazn(); if (a !== b) return wpisz('', a, b); if (a) wpisz('', a - pole.value.slice(0, a).match(tryb === 'tekst' ? LEWA_TEKST : LEWA)[0].length, a);
+  },
+  lewo() { const [a] = zazn(), k = liczbowy() ? podzielIlosc(pole.value)[0].length : a, n = a > k ? k : a ? a - pole.value.slice(0, a).match(LEWA)[0].length : 0; pole.setSelectionRange(n, n); },
+  prawo() { const [, b] = zazn(); if (liczbowy() && b >= podzielIlosc(pole.value)[0].length) return pole.setSelectionRange(pole.value.length, pole.value.length); const m = pole.value.slice(b).match(PRAWA), n = b + (m ? m[0].length : 0); pole.setSelectionRange(n, n); },
+  gotowe() { const n = tryb !== 'tekst' && nastepne(); if (n) { n.focus(); if (pole && pole !== n) zamknij(); } else { const p = pole; zamknij(); p.blur(); } },
   inne() { kl.classList.toggle('calosc'); },
   abc() { // klawiatura telefonu, na życzenie
-    const p = pole; if (tryb !== 'tekst') { LS.set('chemia.klaw', 'abc'); oznacz(); document.querySelectorAll('.wz').forEach(x => { x.inputMode = 'text'; }); }
-    p.inputMode = 'text'; zamknij(); p.blur(); p.focus();
+    const p = pole; if (tryb !== 'tekst') { LS.set(klucz(tryb), 'abc'); oznacz(); document.querySelectorAll(POLA(tryb)).forEach(wejscie); } else p.inputMode = 'text';
+    zamknij(); p.blur(); p.focus();
   },
 };
 function odswiez() {
-  if (!pole || !kl) return; const ind = PO_SYMBOLU.test(pole.value.slice(0, zazn()[0])); kl.classList.toggle('ind', ind);
+  if (!pole || !kl) return; if (liczbowy()) { const j = jednostka(podzielIlosc(pole.value)[1]); kl.querySelectorAll('.jed button').forEach(b => b.setAttribute('aria-pressed', b.dataset.x === j)); return; }
+  const ind = PO_SYMBOLU.test(pole.value.slice(0, zazn()[0])); kl.classList.toggle('ind', ind);
   cyfry.forEach((b, i) => b.setAttribute('aria-label', `${ind ? 'indeks' : 'współczynnik'} ${(i + 1) % 10}`));
 }
 function zbuduj() {
@@ -50,7 +69,8 @@ function zbuduj() {
   gotowy = k('gotowe', '', 'Gotowe', { class: 'gl' });
   kl = h('div', { id: 'klawiatura', role: 'group', 'aria-label': 'Klawiatura wzorów' },
     h('div.ku', {}, h('div.kr.k7', {}, CZESTE.map(s => k('znak', s, s)), k('inne', '', 'Inne', { class: 'fn', 'aria-label': 'Wszystkie pierwiastki' })),
-      h('div', {}, h('div.kr.k10.cy', {}, cyfry), h('div.kr.k9', {}, k('znak', '(', '('), k('znak', ')', ')'), k('znak', '·', '·', { class: 'duz', 'aria-label': 'kropka hydratu' }), LADUNKI.map((z, i) => { const n = i % 3 ? i % 3 + 1 : '', m = i > 2; return k('znak', z, [poz(), h('span', {}, n + (m ? '−' : '+'))], { class: 'lad', 'aria-label': `ładunek ${n || 1} ${m ? 'minus' : 'plus'}` }); })))),
+      h('div', {}, h('div.kr.k10.cy', {}, cyfry), h('div.kr.k10', {}, k('znak', '(', '('), k('znak', ')', ')'), k('znak', '·', '·', { class: 'duz', 'aria-label': 'kropka hydratu' }), k('znak', 'e⁻', h('span', {}, 'e', h('sup', {}, '−')), { class: 'el', 'aria-label': 'elektron' }), LADUNKI.map((z, i) => { const n = i % 3 ? i % 3 + 1 : '', m = i > 2; return k('znak', z, [poz(), h('span', {}, n + (m ? '−' : '+'))], { class: 'lad', 'aria-label': `ładunek ${n || 1} ${m ? 'minus' : 'plus'}` }); })))),
+    h('div.lu', {}, h('div.kr.k3', {}, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(c => k('cyfra', c, c)), k('przecinek', '', ',', { class: 'duz', 'aria-label': 'przecinek' }), k('cyfra', 0, 0), k('minus', '', '−', { 'aria-label': 'liczba ujemna' })), h('div.kr.k4.jed', {}, JEDNOSTKI.map(j => k('jedn', j, j)))),
     h('div.kc', {}, h('div.kn', {}, h('b', {}, 'Wszystkie pierwiastki'), k('inne', '', 'Wróć', { class: 'fn' })), h('div.przew', {}, tab)),
     h('div.kr.ko', {}, k('abc', '', 'abc', { class: 'fn', 'aria-label': 'Klawiatura telefonu' }), k('lewo', '', IK('<path d="M14.5 5.5L8 12l6.500 6.500"/>'), { class: 'fn', 'aria-label': 'Kursor w lewo' }), k('prawo', '', IK('<path d="M9.500 5.500L16 12l-6.500 6.500"/>'), { class: 'fn', 'aria-label': 'Kursor w prawo' }),
       k('dzialanie', '+', '+', { class: 'duz', 'aria-label': 'plus między substancjami' }), k('dzialanie', '→', '→', { class: 'duz', 'aria-label': 'strzałka reakcji' }), k('usun', '', IK('<path d="M8.500 5H21v14H8.500L2.500 12zM11.500 9.500l5 5M16.500 9.500l-5 5"/>'), { class: 'fn', 'aria-label': 'Usuń' }), gotowy));
@@ -69,25 +89,48 @@ function zbuduj() {
   document.addEventListener('selectionchange', odswiez); document.body.append(kl);
 }
 function otworz(p, t) {
-  if (!kl) zbuduj(); pole = p; tryb = t; kl.classList.remove('calosc'); kl.classList.add('jest'); document.body.classList.add('pisze');
+  schowaj(); if (!kl) zbuduj(); pole = p; tryb = kl.dataset.tr = t; kl.setAttribute('aria-label', t === 'ilosc' ? 'Klawiatura liczb i jednostek' : t === 'liczba' ? 'Klawiatura liczb' : 'Klawiatura wzorów'); kl.classList.remove('calosc'); kl.classList.add('jest'); document.body.classList.add('pisze');
   kl.querySelectorAll('[data-a=dzialanie]').forEach(b => { b.disabled = t === 'wzor'; }); gotowy.textContent = t !== 'tekst' && nastepne() ? 'Dalej' : 'Gotowe'; odswiez();
   const wys = kl.offsetHeight; document.body.style.setProperty('--kl', wys + 'px');
   requestAnimationFrame(() => { const r = p.getBoundingClientRect(), dol = innerHeight - wys - 14, gora = 76; const o = r.bottom > dol ? Math.min(r.bottom - dol, r.top - gora) : r.top < gora ? r.top - gora : 0; if (o) scrollBy({ top: o, behavior: 'smooth' }); });
 }
 export function zamknij() { if (tryb === 'tekst' && pole) { delete pole.dataset.kl; pole.inputMode = 'text'; } pole = null; tryb = ''; if (!kl) return; kl.classList.remove('jest'); document.body.classList.remove('pisze'); }
 
-// Pole na wzór albo równanie. tryb: 'rownanie' lub 'wzor'
-export function poleWzoru(tr, wartosc, zmiana) {
-  const p = h('textarea.wz', { rows: '1', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', inputmode: wzorami() ? 'none' : 'text', placeholder: tr === 'rownanie' ? 'np. 2H₂ + O₂ → 2H₂O' : 'np. H₂SO₄', value: ladnie(wartosc || '') });
-  const rosnij = () => { p.style.height = 'auto'; if (p.scrollHeight) p.style.height = p.scrollHeight + 3 + 'px'; };
-  const popraw = () => { const v = p.value, n = ladnie(v); if (n !== v) { const c = ladnie(v.slice(0, p.selectionStart)).length; p.value = n; p.setSelectionRange(c, c); } };
-  p.addEventListener('input', e => { if (!e.isComposing) popraw(); rosnij(); zmiana(p.value); });
-  p.addEventListener('compositionend', () => { popraw(); rosnij(); zmiana(p.value); });
-  p.addEventListener('focus', () => { if (wzorami()) otworz(p, tr); });
-  p.addEventListener('blur', () => { const n = porzadek(p.value, tr === 'rownanie'); if (n !== p.value) { p.value = n; rosnij(); zmiana(n); } poWyjsciu(p); });
-  p.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); pole = p; tryb = tr; AKCJE.gotowe(); } else if (e.key === 'Escape') p.blur(); });
-  if (globalThis.ResizeObserver) new ResizeObserver(rosnij).observe(p);
-  oznacz(); return [p, h('button.wzk', { type: 'button', onclick: () => { LS.del('chemia.klaw'); oznacz(); document.querySelectorAll('.wz').forEach(x => { x.inputMode = 'none'; }); p.focus(); otworz(p, tr); } }, 'Klawiatura wzorów')];
+const ZWYKLE = { autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done' };
+const enter = p => p.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (pole !== p) { pole = p; tryb = p.dataset.tr || ''; } AKCJE.gotowe(); } else if (e.key === 'Escape') p.blur(); });
+// Wspólna część pól z własną klawiaturą: ladny poprawia zapis w trakcie pisania, caly po wyjściu z pola
+function podlacz(p, { ladny, caly, zmiana, po = () => { }, nazwa }) {
+  const tr = p.dataset.tr, popraw = () => { const v = p.value, n = ladny(v); if (n !== v) { const c = ladny(v.slice(0, p.selectionStart)).length; p.value = n; p.setSelectionRange(c, c); } };
+  p.addEventListener('input', e => { if (!e.isComposing) popraw(); po(); zmiana(p.value); });
+  p.addEventListener('compositionend', () => { popraw(); po(); zmiana(p.value); });
+  p.addEventListener('focus', () => { if (wlasna(tr)) otworz(p, tr); });
+  p.addEventListener('blur', () => { const n = caly(p.value); if (n !== p.value) { p.value = n; po(); zmiana(n); } poWyjsciu(p); });
+  enter(p); wejscie(p); oznacz();
+  return [p, h('button.wzk' + (liczbowy(tr) ? '.l' : ''), { type: 'button', onclick: () => { LS.del(klucz(tr)); oznacz(); document.querySelectorAll(POLA(tr)).forEach(wejscie); p.focus(); otworz(p, tr); } }, nazwa)];
+}
+// Przykłady w pustych polach. Nie mogą być odpowiedzią w żadnym zadaniu, pilnuje tego test-oceny.
+export const PRZYKLAD = { wzor: 'KMnO₄', symbol: 'Au', rownanie: '2H₂ + O₂ → 2H₂O' };
+// Pole na wzór albo równanie. tr: 'rownanie' lub 'wzor'
+export function poleWzoru(tr, wartosc, zmiana, symbol) {
+  const p = h('textarea.wz', { rows: '1', 'data-tr': tr, ...ZWYKLE, placeholder: 'np. ' + PRZYKLAD[symbol ? 'symbol' : tr], value: ladnie(wartosc || '') });
+  const rosnij = () => { p.style.height = 'auto'; if (p.scrollHeight) p.style.height = p.scrollHeight + 3 + 'px'; }; if (globalThis.ResizeObserver) new ResizeObserver(rosnij).observe(p);
+  return podlacz(p, { ladny: ladnie, caly: v => porzadek(v, tr === 'rownanie'), zmiana, po: rosnij, nazwa: 'Klawiatura wzorów' });
+}
+// Pole na liczbę. u: czy odpowiedź ma jednostkę
+export function poleLiczby(u, wartosc, zmiana) {
+  const p = h('input.li', { type: 'text', 'data-tr': u ? 'ilosc' : 'liczba', ...ZWYKLE, placeholder: u ? 'liczba i jednostka' : 'liczba', value: ladnaIlosc(wartosc || '') });
+  return podlacz(p, { ladny: ladnaIlosc, caly: porzadekIlosci, zmiana, nazwa: u ? 'Klawiatura z jednostkami' : 'Klawiatura liczb' });
+}
+// Pole na nazwę. rz: przyciski z wartościowością, żeby nie szukać nawiasów i wielkich liter na klawiaturze telefonu
+export function poleNazwy(rz, wartosc, zmiana) {
+  const p = h('input', { type: 'text', ...ZWYKLE, value: wartosc || '', oninput: () => zmiana(p.value) }); enter(p); if (!rz) return [p]; let wPolu = false;
+  const wstaw = r => {
+    const l = p.value.slice(0, p.selectionStart).replace(/\s*(\([IVX]+\))?\s*$/, '') + `(${r})`, d = p.value.slice(p.selectionEnd).replace(/^\s*\([IVX]+\)/, '').replace(/^(?=\S)/, ' ');
+    p.value = l + d; if (wPolu) p.focus(); p.setSelectionRange(l.length, l.length); zmiana(p.value);
+  };
+  const R = h('div.rz', { role: 'group', 'aria-label': 'Wartościowość' }, ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'].map(r => h('button', { type: 'button', tabindex: '-1', onclick: () => wstaw(r) }, `(${r})`)));
+  R.addEventListener('pointerdown', () => { wPolu = document.activeElement === p; }); R.addEventListener('mousedown', e => e.preventDefault());
+  return [p, R];
 }
 // Przycisk pod polem na dłuższy tekst: wstawia wzory w miejscu kursora
 export function wzoryDoTekstu(a) {

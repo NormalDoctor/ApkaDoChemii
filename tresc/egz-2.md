@@ -40,7 +40,7 @@ licz: 7*8
 Sprzedawca twierdzi, że bransoletka jest z czystego złota. Jej masa wynosi 57,9 g. Po zanurzeniu w cylindrze poziom wody podniósł się z 20,0 cm³ do 23,6 cm³. Gęstość złota wynosi 19,3 g/cm³. Oblicz gęstość bransoletki i oceń, czy sprzedawca ma rację.
 =l [gęstość bransoletki] 16,1 g/cm³ ± 0,1
 licz: 57.9/(23.6-20)
-=t [czy to czyste złoto: tak czy nie] nie | nie jest | nie, sprzedawca nie ma racji
+=o [czy to czyste złoto] tak | *nie
 >> V = 23,6 cm³ − 20,0 cm³ = 3,6 cm³. d = [[57,9 g//3,6 cm³]] = 16,1 g/cm³. To mniej niż 19,3 g/cm³, więc bransoletka zawiera domieszki lżejszych metali albo jest pusta w środku.
 
 @ abcd 1 2 temat=I-14

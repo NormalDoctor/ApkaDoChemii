@@ -1,48 +1,80 @@
 // Wyświetlanie i ocenianie pojedynczego zadania.
 import { h, tekst, pkt } from './dom.js';
 import { sprawdzRownanie, sprawdzIlosc, sprawdzTekst, sprawdzWzor } from './chem.js';
-import { poleWzoru, wzoryDoTekstu, zamknij } from './klawiatura.js';
+import { poleWzoru, poleLiczby, poleNazwy, wzoryDoTekstu, zamknij } from './klawiatura.js';
+import { linijka } from './linijka.js';
 const LIT = 'ABCD';
+export const NA_KARTCE = '(rozwiązanie na kartce)';
 export const puste = z => z.typ === 'pf' ? z.z.map(() => null) : z.typ === 'wybor' ? z.l.map(() => null) : z.typ === 'pary' ? z.l.map(() => null) : z.typ === 'pola' ? z.f.map(() => '') : z.typ === 'otwarte' ? '' : null;
 export const czyPuste = (z, o) => o == null || (Array.isArray(o) ? o.every(x => x == null || x === '') : o === '');
-export const czyPelne = (z, o) => z.typ === 'otwarte' || (o != null && (!Array.isArray(o) || o.every(x => x != null && String(x).trim() !== '')));
+const jest = x => x != null && String(x).trim() !== '';
+export const czyPelne = (z, o) => z.typ === 'otwarte' || (Array.isArray(o) ? o.every(jest) : jest(o));
 
-// zwraca {el, odp(), pokaz(ocena), zablokuj()}
-export function zadanie(z, { odp, zmiana = () => { } } = {}) {
+// zwraca {el, odp(), pokaz(ocena), zablokuj(), wskaz()}; wskaz() zaznacza puste miejsca i podaje ich liczbę
+export function zadanie(z, { odp, zmiana = () => { }, kartka } = {}) {
   let o = odp ?? puste(z); if (Array.isArray(o)) o = [...o];
-  const q = h('div.q.tresc', { html: z.q }), cialo = h('div'), el = h('div.zad', {}, q, cialo); const pokazy = [];
-  const radio = (b, grupa) => grupa.forEach(x => x.setAttribute('aria-checked', x === b));
+  const q = h('div.q.tresc', { html: z.q }), cialo = h('div'), el = h('div.zad', {}, q, cialo), pokazy = [], miejsca = [];
+  const pelne = i => jest(i == null ? o : o[i]), miejsce = (i, e) => { miejsca.push([i, e]); return e; };
+  const zm = () => { miejsca.forEach(([i, e]) => { if (pelne(i)) e.classList.remove('brak'); }); zmiana(o); };
+  // przyciski, z których wybiera się jeden
+  const wybor = (opcje, jaki, ustaw, atr = () => ({})) => { const B = opcje.map((t, k) => h('button', { type: 'button', role: 'radio', 'aria-checked': jaki(k), ...atr(k), onclick: () => { ustaw(k); B.forEach((x, n) => x.setAttribute('aria-checked', n === k)); zm(); } }, t)); return B; };
+  const html = t => h('span', { html: t }), ocenOpcje = (B, d, w) => { B[d].classList.add('ok'); if (w >= 0 && w !== d) B[w].classList.add('nie'); };
+  q.querySelectorAll('figure.wykres').forEach(f => f.after(linijka(f)));
   if (z.typ === 'abcd') {
-    const B = z.o.map((t, i) => h('button', { type: 'button', role: 'radio', 'aria-checked': o === i, onclick: e => { o = i; radio(e.currentTarget, B); zmiana(o); } }, h('b', {}, LIT[i]), h('span', { html: t })));
-    cialo.append(h('div.opc', { role: 'radiogroup' }, B)); pokazy.push(() => { B[z.d].classList.add('ok'); if (o != null && o !== z.d) B[o].classList.add('nie'); });
+    const B = wybor(z.o.map((t, i) => [h('b', {}, LIT[i]), html(t)]), k => o === k, k => { o = k; });
+    cialo.append(miejsce(null, h('div.opc', { role: 'radiogroup' }, B))); pokazy.push(() => ocenOpcje(B, z.d, o ?? -1));
   } else if (z.typ === 'pf') {
     cialo.append(h('ul.pf', {}, z.z.map((t, i) => {
-      const B = [true, false].map(v => h('button', { type: 'button', role: 'radio', 'aria-label': v ? 'prawda' : 'fałsz', 'aria-checked': o[i] === v, onclick: e => { o[i] = v; radio(e.currentTarget, B); zmiana(o); } }, v ? 'P' : 'F'));
-      pokazy.push(() => { B[z.d[i] ? 0 : 1].classList.add('ok'); if (o[i] != null && o[i] !== z.d[i]) B[o[i] ? 0 : 1].classList.add('nie'); });
-      return h('li', {}, h('span', { html: t }), h('div', { role: 'radiogroup' }, B));
+      const B = wybor(['P', 'F'], k => o[i] === !k, k => { o[i] = !k; }, k => ({ 'aria-label': k ? 'fałsz' : 'prawda' })); pokazy.push(() => ocenOpcje(B, z.d[i] ? 0 : 1, o[i] == null ? -1 : o[i] ? 0 : 1));
+      return miejsce(i, h('li', {}, html(t), h('div', { role: 'radiogroup' }, B)));
     })));
   } else if (z.typ === 'wybor') {
     q.querySelectorAll('.luka').forEach(m => {
-      const i = +m.dataset.l, l = z.l[i]; const B = l.o.map((t, k) => h('button', { type: 'button', role: 'radio', 'aria-checked': o[i] === k, html: t, onclick: e => { o[i] = k; radio(e.currentTarget, B); zmiana(o); } }));
-      m.replaceWith(h('span.wyb', { role: 'radiogroup' }, B, m.dataset.k ? h('span', {}, m.dataset.k) : null)); pokazy.push(() => { B[l.d].classList.add('ok'); if (o[i] != null && o[i] !== l.d) B[o[i]].classList.add('nie'); });
+      const i = +m.dataset.l, l = z.l[i], B = wybor(l.o.map(html), k => o[i] === k, k => { o[i] = k; }), ost = B[B.length - 1]; pokazy.push(() => ocenOpcje(B, l.d, o[i] ?? -1));
+      m.replaceWith(miejsce(i, h('span.wyb', { role: 'radiogroup' }, B.slice(0, -1), m.dataset.k ? h('span.zp', {}, ost, m.dataset.k) : ost))); // przecinek i kropka trzymają się ostatniej opcji
     });
-  } else if (z.typ === 'pary') {
-    cialo.append(h('div.pary', {}, z.l.map((t, i) => {
-      const s = h('select', { 'aria-label': tekst(t), onchange: () => { o[i] = s.value === '' ? null : +s.value; zmiana(o); } }, h('option', { value: '' }, 'wybierz'), z.r.map((r, k) => h('option', { value: k }, tekst(r)))); s.value = o[i] ?? '';
-      const k = h('div.oc'); pokazy.push(() => { const d = o[i] === z.d[i]; k.className = 'oc ' + (d ? 'ok' : 'nie'); k.innerHTML = d ? '✓ dobrze' : `✗ powinno być: <b>${z.r[z.d[i]]}</b>`; });
-      return h('div', {}, h('label', {}, h('span', { html: t }), s), k);
-    })));
-  } else if (z.typ === 'pola') {
+  } else if (z.typ === 'pary') pary();
+  else if (z.typ === 'pola') {
     cialo.append(h('div.pola', {}, z.f.map((f, i) => {
-      const chem = f.k === 'r' || f.k === 'w', wpis = v => { o[i] = v; zmiana(o); };
-      const [p, kl] = chem ? poleWzoru(f.k === 'r' ? 'rownanie' : 'wzor', o[i], wpis) : [h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', value: o[i] || '', placeholder: f.k === 'l' ? (f.u ? 'liczba i jednostka' : 'liczba') : '', oninput: e => wpis(e.target.value) })];
-      const k = h('div.oc'); pokazy.push(oc => { const c = oc.cz[i]; p.disabled = true; k.className = 'oc ' + (c.ok ? 'ok' : 'nie'); k.innerHTML = (c.ok ? '✓ dobrze' : '✗ ') + (c.msg ? (c.ok ? '. ' : '') + c.msg.replace(/</g, '&lt;') + ' ' : ' ') + (c.ok ? '' : `Poprawnie: <b>${f.w}</b>`); });
-      return h('div', {}, h('label', {}, (f.e || z.f.length > 1 || chem) ? h('span', { html: f.e || (f.k === 'r' ? 'Równanie reakcji' : f.k === 'w' ? 'Wzór' : 'Odpowiedź') }) : h('span', {}, f.k === 'l' ? (f.u ? 'Wynik z jednostką' : 'Wynik') : 'Odpowiedź'), p), kl, k);
+      const wpis = v => { o[i] = v; zm(); }, k = h('div.oc'), wzor = f.k === 'r' || f.k === 'w';
+      const nazwa = h('span', { html: f.e || (f.k === 'r' ? 'Równanie reakcji' : f.k === 'w' ? 'Wzór' : f.k === 'l' ? (f.u ? 'Wynik z jednostką' : 'Wynik') : 'Odpowiedź') });
+      const wynik = oc => { const c = oc.cz[i]; k.className = 'oc ' + (c.ok ? 'ok' : 'nie'); k.innerHTML = (c.ok ? '✓ dobrze' : '✗ ') + (c.msg ? (c.ok ? '. ' : '') + c.msg.replace(/</g, '&lt;') + ' ' : ' ') + (c.ok ? '' : `Poprawnie: <b>${f.w}</b>`); };
+      if (f.o) { // krótka odpowiedź z kilku możliwych: dotknięcie zamiast pisania
+        const B = wybor(f.o.map(html), n => tekst(f.o[n]) === o[i], n => { o[i] = tekst(f.o[n]); }); pokazy.push(wynik); return miejsce(i, h('div.pole', { role: 'radiogroup', 'aria-label': tekst(f.e) }, nazwa, h('div.wyb', {}, B), k));
+      }
+      const sym = f.k === 'w' && (z.f.some(x => /symbol/i.test(x.e)) ? /symbol/i.test(f.e) : /symbol/i.test(z.q));
+      const [p, dod] = wzor ? poleWzoru(f.k === 'r' ? 'rownanie' : 'wzor', o[i], wpis, sym) : f.k === 'l' ? poleLiczby(!!f.u, o[i], wpis) : poleNazwy(f.n, o[i], wpis);
+      pokazy.push(wynik); return miejsce(i, h('div.pole', {}, h('label', {}, nazwa, p), dod, k));
     })));
   } else if (z.typ === 'otwarte') {
-    const a = h('textarea', { 'aria-label': 'Twoje rozwiązanie', placeholder: 'Rozwiąż tutaj albo na kartce', value: o || '' }); a.addEventListener('input', () => { o = a.value; zmiana(o); }); cialo.append(a, wzoryDoTekstu(a));
+    const a = h('textarea', { 'aria-label': 'Twoje rozwiązanie', placeholder: 'Rozwiąż tutaj albo na kartce', value: o || '' }), rosnij = () => { a.style.height = 'auto'; if (a.scrollHeight) a.style.height = Math.max(132, a.scrollHeight + 3) + 'px'; };
+    a.addEventListener('input', e => { const v = a.value.replace(/(^|[\s\d])([cd]?m)\^?3(?![\d\w])/g, '$1$2³'); if (v !== a.value && !e.isComposing) { const s = a.selectionStart - (a.value.length - v.length); a.value = v; a.setSelectionRange(s, s); } o = a.value; rosnij(); zm(); });
+    if (o) requestAnimationFrame(rosnij);
+    const nk = kartka ? h('button.wzk.zawsze.nk', { type: 'button', 'aria-pressed': o === NA_KARTCE, onclick: () => { if (o && o !== NA_KARTCE) return; o = a.value = o ? '' : NA_KARTCE; nk.setAttribute('aria-pressed', !!o); zm(); } }, 'Mam na kartce') : null;
+    cialo.append(a, h('div.pod-polem', {}, wzoryDoTekstu(a), nk));
   }
-  return { el, odp: () => o, zablokuj() { zamknij(); el.querySelectorAll('.wzk').forEach(x => x.remove()); el.querySelectorAll('button,select,textarea,input').forEach(x => { x.disabled = true; }); }, pokaz(oc) { this.zablokuj(); pokazy.forEach(f => f(oc)); } };
+  // Dopasowywanie: dotknięta odpowiedź trafia do zaznaczonego wiersza, a zaznaczenie przechodzi do następnego pustego.
+  function pary() {
+    const raz = z.l.length <= z.r.length; let akt = o.indexOf(null); // raz: odpowiedź pasuje do jednego wiersza, więc dotknięcie zajętej ją przenosi
+    const W = z.l.map((t, i) => { const s = h('span.pm'), k = h('div.oc'), b = h('button.pw', { type: 'button', onclick: () => { akt = akt === i ? -1 : i; rys(); } }, html(t), s); pokazy.push(() => { const d = o[i] === z.d[i], pusto = o[i] == null; k.className = 'oc ' + (d ? 'ok' : pusto ? '' : 'nie'); k.innerHTML = d ? '✓ dobrze' : `${pusto ? 'poprawnie' : '✗ powinno być'}: <b>${z.r[z.d[i]]}</b>`; }); return { b, s, e: miejsce(i, h('div', {}, b, k)) }; });
+    const O = z.r.map((t, k) => h('button', { type: 'button', html: t, onclick: () => {
+      if (akt < 0) { akt = o.indexOf(k); return rys(); }
+      const byla = o[akt] === k; if (raz) o = o.map(x => x === k ? null : x); o[akt] = byla ? null : k;
+      if (!byla) { const n = o.indexOf(null, akt + 1); akt = n < 0 ? o.indexOf(null) : n; } rys(); zm();
+    } }));
+    const wsk = h('p.maly.dim'), dol = h('div.odp', {}, wsk, h('div', {}, O)); pokazy.push(() => { akt = -1; rys(); dol.remove(); });
+    const rys = () => {
+      W.forEach(({ b, s }, i) => { b.setAttribute('aria-pressed', i === akt); b.classList.toggle('ma', o[i] != null); s.innerHTML = o[i] == null ? '' : z.r[o[i]]; });
+      O.forEach((b, k) => b.classList.toggle('uz', raz && o.includes(k))); wsk.textContent = akt < 0 ? 'Żeby coś zmienić, dotknij wiersza.' : 'Wybierz odpowiedź do zaznaczonego wiersza.';
+    };
+    rys(); cialo.append(h('div.pary', {}, W.map(w => w.e)), dol); el.zaznacz = i => { akt = i; rys(); };
+  }
+  return {
+    el, odp: () => o,
+    wskaz() { const B = miejsca.filter(([i]) => !pelne(i)); miejsca.forEach(m => m[1].classList.toggle('brak', B.includes(m))); if (B.length) { el.zaznacz?.(B[0][0]); B[0][1].scrollIntoView({ block: 'center', behavior: 'smooth' }); } return B.length; },
+    zablokuj() { zamknij(); el.querySelectorAll('.wzk,.rz').forEach(x => x.remove()); el.querySelectorAll('.brak').forEach(x => x.classList.remove('brak')); el.querySelectorAll('button:not(.lin),textarea,input').forEach(x => { x.disabled = true; }); },
+    pokaz(oc) { this.zablokuj(); pokazy.forEach(f => f(oc)); },
+  };
 }
 
 export function ocen(z, o) { // {p, samo, cz}
@@ -64,5 +96,5 @@ export const autoOcena = z => !(z.typ === 'otwarte' || (z.typ === 'pola' && z.k)
 
 export function panelSamo(z, start, zmiana) {
   const nm = 'samo-' + z.id; const K = [...(z.k || []), [0, 'żadne z powyższych albo brak rozwiązania']];
-  return h('div.samo', { role: 'radiogroup', 'aria-label': 'Ile punktów' }, h('p', {}, h('b', {}, 'Porównaj swój tok rozwiązania z wzorcem. Ile punktów?')), K.map(([p, t]) => h('label', {}, h('input', { type: 'radio', name: nm, value: p, checked: p === start, onchange: () => zmiana(p) }), h('span', { html: `<b>${pkt(p)}</b>: ${t}` }))));
+  const d = h('div.samo', { role: 'radiogroup', 'aria-label': 'Ile punktów' }, h('p', {}, h('b', {}, 'Porównaj swój tok rozwiązania z wzorcem. Ile punktów?')), K.map(([p, t]) => h('label', {}, h('input', { type: 'radio', name: nm, value: p, checked: p === start, onchange: () => { d.classList.remove('brak'); zmiana(p); } }), h('span', { html: `<b>${pkt(p)}</b>: ${t}` })))); return d;
 }

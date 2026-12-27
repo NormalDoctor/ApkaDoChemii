@@ -13,7 +13,7 @@ Zadanie: `@ typ punkty poziom` + treść + odpowiedzi + `>> wyjaśnienie`.
 - `pf`: `P| zdanie` / `F| zdanie`
 - `wybor`: luki `{zła|*dobra}` w treści
 - `pary`: `lewa => prawa`
-- `pola`: `=l [etykieta] 13,3 % ± 0,1` liczba, pod nią `licz: wyrażenie` (kontrola, `M(H2O)` = masa); `=r` równanie; `=w` wzór; `=t` tekst; warianty po ` | `
+- `pola`: `=l [etykieta] 13,3 % ± 0,1` liczba, pod nią `licz: wyrażenie` (kontrola, `M(H2O)` = masa); `=r` równanie; `=w` wzór; `=t` nazwa albo słowo (przy nazwach związków pole dostaje przyciski z wartościowością, jedna literówka nie zabiera punktu); `=o [etykieta] tak | *nie` krótka odpowiedź do dotknięcia, gdy możliwości jest kilka; warianty po ` | `
 - `otwarte`: odpowiedź własna, samoocena
 - kryteria: `$ 2: …`, `$ 1: …`
 

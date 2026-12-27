@@ -221,6 +221,11 @@ export function jednostka(u) {
   const bez = u.replace(/\s*(\/|na|w)\s*100\s*g.*$/i, '').trim();
   return znajdz(u) || znajdz(bez) || (/^\S+\s+[^/]/.test(bez) && znajdz(bez.split(/\s+/)[0])) || u.toLowerCase().replace(/\s+/g, '');
 }
+// „120 g” to ['120', 'g'], sama jednostka to ['', 'g']
+export function podzielIlosc(v) { const m = v.match(/^\s*((?:\D*?\d[\d\s\u00a0.,]*(?:[·*x]\s*10\^?[−-]?\d+)?)|[−-]?)\s*(.*)$/s); return [m[1].trimEnd(), m[2].trim()]; }
+// Zapis widoczny w polu: przecinek, cm³ i °C zamiast tego, co łatwo wpisać na zwykłej klawiaturze. Działa w trakcie pisania.
+export const ladnaIlosc = s => s.replace(/(\d)\.(?=\d|$)/g, '$1,').replace(/m\^?3(?!\d)/g, 'm³').replace(/(^|[\d\s])[*oº˚] ?[Cc](?![A-Za-z])/g, '$1°C').replace(/^(\s*)-(?=\s*(\d|$))/, '$1−');
+export const porzadekIlosci = s => { const [n, u] = podzielIlosc(s); return n + (n && u ? ' ' : '') + u; };
 export function parseIlosc(src) {
   const s = src.trim().replace(/[−–]/g, '-').replace(/^(x|m|v|d|c_?p|t|ar?|mr)\s*=\s*/i, '').replace(/^([≈~]|ok\.|ok(?=\s)|około|okolo)\s*/i, '');
   const m = s.match(/^(-?\d[\d\s\u00a0]*(?:[.,]\d+)?)(?:\s*[·*x]\s*10\^?(-?\d+))?\s*(.*)$/);
@@ -231,7 +236,7 @@ export function parseIlosc(src) {
 }
 export function sprawdzIlosc(wpis, pole) { // pole: {v, u, tol}
   const x = parseIlosc(wpis);
-  if (!x) return { ok: false, msg: 'Wpisz liczbę, a po niej jednostkę.' };
+  if (!x) return { ok: false, msg: !wpis.trim() ? 'Brak odpowiedzi.' : pole.u ? 'Wpisz liczbę, a po niej jednostkę.' : 'Wpisz liczbę.' };
   const tol = pole.tol ?? Math.max(Math.abs(pole.v) * 0.005, 1e-9);
   const dobra = Math.abs(x.v - pole.v) <= tol + 1e-9;
   if (!dobra) return { ok: false, msg: 'Wartość się nie zgadza.' };
@@ -242,10 +247,23 @@ export function sprawdzIlosc(wpis, pole) { // pole: {v, u, tol}
 
 // --- odpowiedzi tekstowe ---
 const OGON = { 'ą': 'a', 'ć': 'c', 'ę': 'e', 'ł': 'l', 'ń': 'n', 'ó': 'o', 'ś': 's', 'ź': 'z', 'ż': 'z' };
-const tn = s => s.toLowerCase().replace(/[ąćęłńóśźż]/g, c => OGON[c]).replace(/[„”"'.,;:!?]/g, ' ').replace(/[–−]/g, '-').replace(/\s*\(\s*/g, '(').replace(/\s*\)\s*/g, ')').replace(/\s+/g, ' ').trim();
+const tn = s => s.toLowerCase().replace(/[ąćęłńóśźż]/g, c => OGON[c]).replace(/x/g, 'ks').replace(/[„”"'.,;:!?]/g, ' ').replace(/[–−]/g, '-').replace(/\s*\(\s*/g, '(').replace(/\s*\)\s*/g, ')').replace(/\s+/g, ' ').trim();
+const WART = /\([iv]+\)/g, wartosci = s => (s.match(WART) || []).join(''), bezWart = s => s.replace(WART, ' ').replace(/\s+/g, ' ').trim();
+// jedna litera różnicy: zamieniona, dodana, zgubiona albo dwie sąsiednie przestawione
+function literowka(a, b) {
+  let i = 0; while (i < a.length && a[i] === b[i]) i++; const r = (x, y) => a.slice(i + x) === b.slice(i + y);
+  return r(1, 1) || r(1, 0) || r(0, 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && r(2, 2));
+}
+// Literówka w długim słowie nie zabiera punktu, ale wartościowość w nawiasie musi się zgadzać dokładnie.
 export function sprawdzTekst(wpis, warianty) {
-  const w = tn(wpis);
-  return w && warianty.some(v => tn(v) === w) ? { ok: true } : { ok: false, msg: w ? 'To nie ta odpowiedź.' : 'Brak odpowiedzi.' };
+  const w = tn(wpis), V = warianty.map(v => [v, tn(v)]); if (!w) return { ok: false, msg: 'Brak odpowiedzi.' };
+  if (V.some(([, v]) => v === w)) return { ok: true };
+  const podobne = (a, b) => a === b || (b.length >= 6 && literowka(a, b)), lit = V.find(([, v]) => wartosci(v) === wartosci(w) && podobne(bezWart(w), bezWart(v)));
+  if (lit) return { ok: true, msg: `Uważaj na pisownię: ${lit[0]}.` };
+  const g = w.replace(/ (i{1,3}|iv|vi{0,2})(?= |$)/g, '($1)').replace(/\) /g, ')'); // cyfra rzymska bez nawiasu
+  if (V.some(([, v]) => v === g)) return { ok: false, msg: 'Nazwa jest dobra, ale wartościowość zapisuje się w nawiasie.' };
+  if (V.some(([, v]) => podobne(bezWart(g), bezWart(v)))) return { ok: false, msg: wartosci(g) ? 'Wartościowość się nie zgadza.' : 'Brakuje wartościowości w nawiasie.' };
+  return { ok: false, msg: 'To nie ta odpowiedź.' };
 }
 export function sprawdzWzor(wpis, warianty) {
   const n = s => gatunekKlucz(normalizuj(s), new Set(warianty.map(x => normalizuj(x).replace(/\s+/g, ''))));
