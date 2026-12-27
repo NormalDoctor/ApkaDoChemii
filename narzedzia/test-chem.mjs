@@ -1,4 +1,4 @@
-import { fmt, parseEquation, bilans, sprawdzRownanie, sprawdzIlosc, sprawdzTekst, sprawdzWzor, M, M0, bilansJadrowy } from '../chem.js';
+import { ladnie, porzadek, fmt, parseEquation, bilans, sprawdzRownanie, sprawdzIlosc, sprawdzTekst, sprawdzWzor, M, M0, bilansJadrowy } from '../chem.js';
 let zle = 0; const t = (n, w) => { if (!w) { zle++; console.log('BŁĄD:', n); } };
 const b = s => bilans(parseEquation(s)).ok;
 t('b1', b('2Na + 2H2O -> 2NaOH + H2')); t('b2', !b('H2 + O2 -> H2O')); t('b3', b('CuSO4·5H2O -> CuSO4 + 5H2O'));
@@ -17,6 +17,13 @@ t('i4', sprawdzIlosc('x = 5,0 g', { v: 5, u: 'g' }).ok); t('i5', sprawdzIlosc('3
 t('t1', sprawdzTekst('Siarczan (VI) miedzi (II)', ['siarczan(VI) miedzi(II)']).ok); t('t2', sprawdzTekst('zolty', ['żółty']).ok);
 t('w1', sprawdzWzor('CuSO4*5H2O', ['CuSO4·5H2O']).ok); t('w2', sprawdzWzor('so4', ['SO4^2-']).ok === false); t('w3', sprawdzWzor('HPO42-', ['HPO4^2-']).ok);
 t('M', Math.abs(M0('CuSO4·5H2O') - 250) < 1e-9 && Math.abs(M('H2O') - 18) < 1e-9); t('j', bilansJadrowy('^226_88Ra -> ^222_86Rn + ^4_2He') && bilansJadrowy('^14_6C -> ^14_7N + ^0_-1e'));
+const l = (w, o) => t(`ladnie ${w} → ${ladnie(w)}`, ladnie(w) === o);
+l('2Al2(SO4)3', '2Al₂(SO₄)₃'); l('SO4^2-', 'SO₄²⁻'); l('Ag^+ + Cl^- -> AgCl', 'Ag⁺ + Cl⁻ → AgCl'); l('CuSO4*5H2O', 'CuSO₄·5H₂O'); l('CuSO4.5H2O', 'CuSO₄·5H₂O'); l('C6H12O6', 'C₆H₁₂O₆'); l('NaCl->', 'NaCl→'); l('Fe^3', 'Fe^3'); l('₂O', '2O'); l('H₂SO₄ + ₂', 'H₂SO₄ + 2');
+// pisanie znak po znaku daje to samo co wklejenie
+for (const w of ['2Al2(SO4)3 + 6NaOH -> 2Al(OH)3', 'Ba^2+ + SO4^2- -> BaSO4', 'CO3^2- + 2H^+ -> CO2 + H2O', 'Na2CO3·10H2O', '(NH4)2SO4 -> 2NH4^+ + SO4^2-']) { let p = ''; for (const c of w) p = ladnie(p + c); t(`znak po znaku ${w} → ${p}`, p === ladnie(w)); }
+const pz = (w, o, r) => t(`porzadek ${w} → ${porzadek(w, r)}`, porzadek(w, r) === o);
+pz('Ba2+ + SO42- -> BaSO4', 'Ba²⁺ + SO₄²⁻ → BaSO₄'); pz('2Na+2H2O=2NaOH+H2', '2Na + 2H₂O → 2NaOH + H₂'); pz('HPO42-', 'HPO₄²⁻', false); pz('H2SO4', 'H₂SO₄', false); pz('Na2CO3*10H2O', 'Na₂CO₃·10H₂O', false); pz('h2so4', 'h₂so₄', false); pz('2Na +', '2Na +');
+for (const w of ['2Na + 2H2O -> 2NaOH + H2', 'Al^3+ + 3OH^- -> Al(OH)3', '(CaSO4)2·H2O + 3H2O -> 2CaSO4·2H2O']) { t('ładny zapis rozumiany: ' + w, r(ladnie(w), w).ok && r(porzadek(ladnie(w)), w).ok); }
 console.log(fmt('^226_88Ra -> ^222_86Rn + ^4_2He')); console.log(fmt('CuSO4·5H2O ->[temp.] CuSO4 + 5H2O')); console.log(fmt('SO4^2-'), fmt('Na2CO3·xH2O'), fmt('Fe_xO_y'));
 console.log(zle ? `${zle} błędów` : 'chem: wszystkie testy przeszły');
 process.exit(zle ? 1 : 0);

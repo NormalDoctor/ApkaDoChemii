@@ -1,19 +1,11 @@
 // Wyświetlanie i ocenianie pojedynczego zadania.
 import { h, tekst, pkt } from './dom.js';
-import { fmt, normalizuj, parseEquation, sprawdzRownanie, sprawdzIlosc, sprawdzTekst, sprawdzWzor } from './chem.js';
+import { sprawdzRownanie, sprawdzIlosc, sprawdzTekst, sprawdzWzor } from './chem.js';
+import { poleWzoru, wzoryDoTekstu, zamknij } from './klawiatura.js';
 const LIT = 'ABCD';
 export const puste = z => z.typ === 'pf' ? z.z.map(() => null) : z.typ === 'wybor' ? z.l.map(() => null) : z.typ === 'pary' ? z.l.map(() => null) : z.typ === 'pola' ? z.f.map(() => '') : z.typ === 'otwarte' ? '' : null;
 export const czyPuste = (z, o) => o == null || (Array.isArray(o) ? o.every(x => x == null || x === '') : o === '');
 export const czyPelne = (z, o) => z.typ === 'otwarte' || (o != null && (!Array.isArray(o) || o.every(x => x != null && String(x).trim() !== '')));
-
-function podglad(t) {
-  if (!t.trim()) return '';
-  try { const e = parseEquation(t); const s = x => x.map(g => (g.n > 1 ? g.n : '') + g.k).join(' + '); return fmt(`${s(e.L)} -> ${s(e.P)}`); } catch { return fmt(normalizuj(t)); }
-}
-const KL_R = [['→', ' -> '], ['+', ' + '], ['(', '('], [')', ')'], ['ⁿ⁺', ''], ['+', '^+'], ['−', '^-'], ['2+', '^2+'], ['2−', '^2-'], ['3+', '^3+'], ['3−', '^3-'], ['·', '·']];
-function klawiatura(pole, bezStrzalki) {
-  return h('div.klaw', { role: 'group', 'aria-label': 'Znaki chemiczne' }, KL_R.filter(k => k[1] && !(bezStrzalki && /->| \+ /.test(k[1]))).map(([n, w]) => h('button', { type: 'button', 'aria-label': 'wstaw ' + w.trim(), html: w.startsWith('^') ? `<sup>${n}</sup>` : n, onpointerdown: e => { e.preventDefault(); const a = pole.selectionStart ?? pole.value.length, b = pole.selectionEnd ?? a; pole.focus(); pole.setRangeText(w, a, b, 'end'); pole.dispatchEvent(new Event('input', { bubbles: true })); } })));
-}
 
 // zwraca {el, odp(), pokaz(ocena), zablokuj()}
 export function zadanie(z, { odp, zmiana = () => { } } = {}) {
@@ -42,16 +34,15 @@ export function zadanie(z, { odp, zmiana = () => { } } = {}) {
     })));
   } else if (z.typ === 'pola') {
     cialo.append(h('div.pola', {}, z.f.map((f, i) => {
-      const chem = f.k === 'r' || f.k === 'w', p = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', value: o[i] || '', placeholder: f.k === 'l' ? (f.u ? 'liczba i jednostka' : 'liczba') : f.k === 'r' ? 'np. 2H2 + O2 -> 2H2O' : f.k === 'w' ? 'np. H2SO4' : '' });
-      const pd = chem ? h('div.podg', { html: podglad(p.value) }) : null, kl = chem ? klawiatura(p, f.k === 'w') : null; if (kl) { kl.hidden = true; kl.style.display = 'none'; p.addEventListener('focus', () => { cialo.querySelectorAll('.klaw').forEach(x => { x.style.display = 'none'; }); kl.style.display = ''; }); }
-      p.addEventListener('input', () => { o[i] = p.value; if (pd) pd.innerHTML = podglad(p.value); zmiana(o); });
-      const k = h('div.oc'); pokazy.push(oc => { const c = oc.cz[i]; p.disabled = true; if (kl) kl.style.display = 'none'; k.className = 'oc ' + (c.ok ? 'ok' : 'nie'); k.innerHTML = (c.ok ? '✓ dobrze' : '✗ ') + (c.msg ? (c.ok ? '. ' : '') + c.msg.replace(/</g, '&lt;') + ' ' : ' ') + (c.ok ? '' : `Poprawnie: <b>${f.w}</b>`); });
-      return h('label', {}, (f.e || z.f.length > 1 || chem) ? h('span', { html: f.e || (f.k === 'r' ? 'Równanie reakcji' : f.k === 'w' ? 'Wzór' : 'Odpowiedź') }) : h('span', {}, f.k === 'l' ? (f.u ? 'Wynik z jednostką' : 'Wynik') : 'Odpowiedź'), p, pd, kl, k);
+      const chem = f.k === 'r' || f.k === 'w', wpis = v => { o[i] = v; zmiana(o); };
+      const [p, kl] = chem ? poleWzoru(f.k === 'r' ? 'rownanie' : 'wzor', o[i], wpis) : [h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', value: o[i] || '', placeholder: f.k === 'l' ? (f.u ? 'liczba i jednostka' : 'liczba') : '', oninput: e => wpis(e.target.value) })];
+      const k = h('div.oc'); pokazy.push(oc => { const c = oc.cz[i]; p.disabled = true; k.className = 'oc ' + (c.ok ? 'ok' : 'nie'); k.innerHTML = (c.ok ? '✓ dobrze' : '✗ ') + (c.msg ? (c.ok ? '. ' : '') + c.msg.replace(/</g, '&lt;') + ' ' : ' ') + (c.ok ? '' : `Poprawnie: <b>${f.w}</b>`); });
+      return h('div', {}, h('label', {}, (f.e || z.f.length > 1 || chem) ? h('span', { html: f.e || (f.k === 'r' ? 'Równanie reakcji' : f.k === 'w' ? 'Wzór' : 'Odpowiedź') }) : h('span', {}, f.k === 'l' ? (f.u ? 'Wynik z jednostką' : 'Wynik') : 'Odpowiedź'), p), kl, k);
     })));
   } else if (z.typ === 'otwarte') {
-    const a = h('textarea', { 'aria-label': 'Twoje rozwiązanie', placeholder: 'Rozwiąż tutaj albo na kartce', value: o || '' }); a.addEventListener('input', () => { o = a.value; zmiana(o); }); cialo.append(a);
+    const a = h('textarea', { 'aria-label': 'Twoje rozwiązanie', placeholder: 'Rozwiąż tutaj albo na kartce', value: o || '' }); a.addEventListener('input', () => { o = a.value; zmiana(o); }); cialo.append(a, wzoryDoTekstu(a));
   }
-  return { el, odp: () => o, zablokuj: () => el.querySelectorAll('.zad button,.zad select,.zad textarea,.zad input,.q button').forEach(x => { x.disabled = true; }), pokaz(oc) { this.zablokuj(); pokazy.forEach(f => f(oc)); } };
+  return { el, odp: () => o, zablokuj() { zamknij(); el.querySelectorAll('.wzk').forEach(x => x.remove()); el.querySelectorAll('button,select,textarea,input').forEach(x => { x.disabled = true; }); }, pokaz(oc) { this.zablokuj(); pokazy.forEach(f => f(oc)); } };
 }
 
 export function ocen(z, o) { // {p, samo, cz}

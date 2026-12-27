@@ -20,6 +20,12 @@ Lokalnie: `python3 -m http.server` w katalogu repo i `http://localhost:8000`.
 
 Kod synchronizacji nie trafia do repozytorium. Bez Firebase postęp można przenieść ręcznie: Postęp → Przenieś postęp ręcznie.
 
+## Wzory i niedokończone testy
+
+Pola na wzory i równania mają własną klawiaturę (`klawiatura.js`). Cyfra po symbolu staje się indeksem, przed wzorem współczynnikiem, a ładunki mają osobne klawisze. „Inne” otwiera cały układ okresowy, „abc” wraca do klawiatury telefonu. Na laptopie można też pisać zwyczajnie: `SO4^2-` i `->` zamieniają się same.
+
+Testy, zestawy zadań i egzaminy zapisują się po każdej zmianie. Po zamknięciu aplikacji na ekranie „Dziś” czekają przyciski „Kontynuuj test” i „Odrzuć test”. Zegar egzaminu stoi, gdy egzamin jest zamknięty. Wyjście do innej aplikacji na mniej niż 15 minut liczy się do czasu.
+
 ## Treść
 
 Lekcje i zadania są w `tresc/*.md`, format opisuje `docs/FORMAT.md`. Po zmianie:

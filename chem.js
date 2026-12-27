@@ -108,6 +108,24 @@ export function normalizuj(src, oczekiwane = []) {
   return s.trim();
 }
 
+const wSub = s => s.replace(/\d/g, c => SUB[c]), wSup = s => s.replace(/\d/g, c => SUP[c]).replace('+', '⁺').replace(/[-−]/, '⁻');
+// Zapis widoczny w polu: indeksy, ładunki i strzałka jako znaki Unicode. Zmienia tylko to, co jest już jednoznaczne, więc działa też w trakcie pisania.
+export function ladnie(src) {
+  return src.replace(/\s*\n\s*/g, ' ').replace(/[*•∙]/g, '·').replace(/<=>|<->/g, '⇄').replace(/([A-Za-z0-9)\]₀-₉])-->/g, '$1⁻→').replace(/⁻>/g, '→').replace(/[-−–]{1,2}>|=>|⟶|⇒/g, '→')
+    .replace(/\^(\d*[+\-−])/g, (_, t) => wSup(t))
+    .replace(/(^|[^A-Za-z)\]₀-₉])([₀-₉]+)/g, (_, a, d) => a + d.replace(/./g, c => SUB.indexOf(c)))
+    .replace(/([A-Za-z)\]₀-₉])(\d+)/g, (_, a, d) => a + wSub(d))
+    .replace(/([A-Za-z)\]₀-₉])\.(?=\d*[A-Z(])/g, '$1·');
+}
+// Po wyjściu z pola: dokładnie to, co zrozumie sprawdzanie, np. „Ba2+ + SO42-” jako jony.
+export function porzadek(t, rownanie = true) {
+  if (!t.trim()) return '';
+  try {
+    const e = parseEquation(rownanie ? t : `${t} -> ${t}`), st = x => x.map(g => (g.n > 1 ? g.n : '') + g.k).join(' + ');
+    return ladnie(rownanie ? `${st(e.L)} -> ${st(e.P)}` : st(e.L));
+  } catch { return ladnie(t.trim()); }
+}
+
 function rozbijStrone(str, oczek) {
   const out = []; let cur = '';
   const s = str.trim();

@@ -1,7 +1,7 @@
 // Postęp zapisany w przeglądarce: zapis, łączenie dwóch urządzeń, powtórki, opanowanie tematów, plan dnia.
 import { KONKURS } from './konfiguracja.js';
 const KLUCZ = 'chemia.postep.v1', DZIEN = 864e5;
-const pusty = () => ({ v: 1, z: {}, l: {}, x: {}, d: {}, p: {}, e: {}, g: null });
+const pusty = () => ({ v: 1, z: {}, l: {}, x: {}, d: {}, p: {}, e: {}, s: {}, g: null });
 export const LS = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del: k => { try { localStorage.removeItem(k); } catch { } } };
 let S; try { S = { ...pusty(), ...JSON.parse(LS.get(KLUCZ) || '{}') }; } catch { S = pusty(); }
 export const URZ = LS.get('chemia.urz') || (() => { const u = Math.random().toString(36).slice(2, 7); LS.set('chemia.urz', u); return u; })();
@@ -22,6 +22,7 @@ export function polacz(A, B) {
   R.d = structuredClone(A.d || {}); for (const i in B.d || {}) { R.d[i] ||= {}; for (const u in B.d[i]) { const a = R.d[i][u], b = B.d[i][u]; R.d[i][u] = !a || b[0] > a[0] ? b : a; } }
   R.p = { ...A.p }; for (const i in B.p || {}) { const a = R.p[i], b = B.p[i]; R.p[i] = !a || b.o < a.o ? b : a; }
   R.e = { ...A.e }; for (const i in B.e || {}) R.e[i] = nowszy(R.e[i], B.e[i], q => q.m || 0);
+  R.s = { ...A.s }; for (const i in B.s || {}) R.s[i] = nowszy(R.s[i], B.s[i], q => q.m || 0); // niedokończone testy i zestawy
   R.g = nowszy(A.g, B.g, q => q.t); return R;
 }
 export function wczytaj(inny) { const przed = JSON.stringify(S); const R = polacz(S, inny); if (JSON.stringify(R) !== przed) zmien(s => { Object.assign(s, R); }); return R; }
