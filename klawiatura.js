@@ -12,7 +12,7 @@ const PO_SYMBOLU = /[A-Za-z)\]₀-₉]$/;
 const LEWA = /( [+→⇄] |[⁰¹²³⁴-⁹]*[⁺⁻]|[A-Z][a-z]|[\s\S])$/, LEWA_TEKST = /( [+→⇄] |[\s\S])$/, PRAWA = /^( [+→⇄] |[⁰¹²³⁴-⁹]*[⁺⁻]|[A-Z][a-z]|[\s\S])/;
 let kl = null, pole = null, tryb = '', cyfry = [], gotowy = null, dotyk = 0;
 // zamyka po wyjściu z pola, chyba że to dotknięcie klawisza zabrało mu kursor (zdarza się na iPhonie)
-const poWyjsciu = p => setTimeout(() => { if (pole === p && document.activeElement !== p && Date.now() - dotyk > 700) zamknij(); }, 0);
+const poWyjsciu = (p, ms = 0) => setTimeout(() => { if (pole !== p || document.activeElement === p) return; const t = 700 - (Date.now() - dotyk); if (t > 0) poWyjsciu(p, t); else zamknij(); }, ms);
 
 const wzorami = () => LS.get('chemia.klaw') !== 'abc'; // wybór klawiatury zapamiętany na urządzeniu
 const oznacz = () => document.body.classList.toggle('abc', !wzorami());
