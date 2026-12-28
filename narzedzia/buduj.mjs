@@ -36,6 +36,7 @@ export function inline(s) {
   s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/~([^~\s]+)~/g, '<sub>$1</sub>');
   s = s.replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
   s = s.replace(/([\d⁰¹²³⁴⁵⁶⁷⁸⁹]) (?=(?:%|g|kg|mg|u|cm³|dm³|m³|cm|mm|nm|pm|°C|K|eV|t|min|h|s|lat|dni|g\/cm³|g\/dm³)(?![\wąćęłńóśźż]))/g, '$1\u00a0');
+  s = s.replace(/(^|[\s(])([AZVmdpct]) = (?=\d)/g, '$1$2\u00a0= ');
   s = s.replace(/(\d) : (?=\d)/g, '$1\u00a0:\u00a0').replace(/ · 10(?=[⁻⁰¹²³⁴⁵⁶⁷⁸⁹])/g, '\u00a0·\u00a010');
   return s.replace(/\u0001(\d+)\u0001/g, (_, i) => chem[+i]);
 }

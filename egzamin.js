@@ -48,12 +48,13 @@ const MKO = [
   ['Szkolny 2020/2021', '40 punktów, 90 minut, sam arkusz bez klucza. Pomiń zadanie 23.', KO + '33867190686646p15310o0,arkuszchemspszkpdf.html'],
 ];
 const INNE = [
+  ['Śląskie, stopień II, listopad 2026', 'Tegoroczny arkusz i klucz na stronie organizatora. Zadania z molami i stężeniem molowym pomiń.', 'https://samorzad.gov.pl/web/wombb/wojewodzkie-konkursy-przedmiotowe', '', 'Strona z plikami'],
   ['Małopolska, rejonowy 2025/2026', '40 pytań testowych, 90 minut. Pomiń pytania 9, 11, 13, 14, 16 i 17.', KR + '2025/06/malopolski-konkurs-chemiczny-arkusz-na-etap-rejonowy.pdf', KR + '2025/06/etap-rejonowy-klucz.pdf'],
   ['Małopolska, rejonowy 2024/2025', '40 pytań testowych, 60 minut. Pomiń pytania 10, 14, 31, 32, 33, 34 i 40.', KR + '2024/07/kch_etap_ii_v2-arkusz.pdf', KR + '2024/07/kch_e_ii_schemat.pdf'],
   ['Świętokrzyskie, rejonowy 2025/2026', '38 punktów, 60 minut, sam arkusz bez klucza.', KI + '2026/06/arkusz-z-zadaniami-konkursowymi-etap-rejonowy-vii-wojewodzki-konkurs-z-chemii-2025-2026.pdf'],
   ['Świętokrzyskie, rejonowy 2024/2025', '35 punktów, 60 minut, sam arkusz bez klucza. Pomiń zadanie 13.', KI + '2025/02/arkusz-z-zadaniami-etap-rejonowy-vi-wojewodzki-konkurs-z-chemii.pdf'],
 ];
-const arkusze = L => h('ul.lista', {}, L.map(([n, opis, zad, klucz]) => h('li.ark', {}, h('b', {}, n), h('span.dim.maly', {}, opis), h('div', {}, [[zad, 'Zadania'], [klucz, 'Klucz']].filter(([a]) => a).map(([a, t]) => h('a', { href: a, target: '_blank', rel: 'noopener', 'aria-label': `${t}: ${n}` }, t))))));
+const arkusze = L => h('ul.lista', {}, L.map(([n, opis, zad, klucz, nazwa = 'Zadania']) => h('li.ark', {}, h('b', {}, n), h('span.dim.maly', {}, opis), h('div', {}, [[zad, nazwa], [klucz, 'Klucz']].filter(([a]) => a).map(([a, t]) => h('a', { href: a, target: '_blank', rel: 'noopener', 'aria-label': `${t}: ${n}` }, t))))));
 
 export function lista(T, odswiez) {
   const nd = niedokonczone(T, odswiez);

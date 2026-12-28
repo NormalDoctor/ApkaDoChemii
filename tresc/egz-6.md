@@ -8,7 +8,7 @@ licz: (70*20+72*28+73*8+74*36+76*8)/100
 =w [symbol] Ge
 $ 2: poprawna metoda, wynik z jednostką i symbol
 $ 1: poprawnie zapisana średnia ważona i błąd rachunkowy albo brak symbolu
->> m = (70 · 20 + 72 · 28 + 73 · 8 + 74 · 36 + 76 · 8) : 100 = 7272 : 100 = 72,7 u. Taką masę ma german.
+>> m = (70 · 20 + 72 · 28 + 73 · 8 + 74 · 36 + 76 · 8) : 100 = 7272 : 100 = 72,7 u. Najbliższą masę w układzie okresowym ma german: 72,6 u.
 
 @ pola 1 2 temat=I-06
 Kation `!E^3+` ma 10 elektronów. Podaj symbol pierwiastka E i liczbę powłok elektronowych w jego **atomie**.
