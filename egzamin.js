@@ -3,6 +3,8 @@ import { h, $, pkt, odm, kopiuj, powiadom, pytanie, karta } from './dom.js';
 import { zadanie, ocen, autoOcena, czyPuste, panelSamo } from './zadanie.js';
 import { stan, zmien, zapiszWynik } from './postep.js';
 import { oknoTablic } from './tablice.js';
+import * as N from './notatki.js';
+import * as Notatnik from './notatnik.js';
 import { PROG, MAKS, CZAS_MIN } from './konfiguracja.js';
 const MS = CZAS_MIN * 6e4;
 export const suma = r => Object.values(r.p || {}).reduce((a, b) => a + b, 0);
@@ -51,7 +53,7 @@ export function ekran(T, nr, odswiez) {
 }
 function start(E, odswiez) {
   return h('div', {}, h('a.wstecz', { href: '#/egzaminy' }, '‹ Egzaminy'), h('h1', {}, `Egzamin ${E.nr}`), h('p', { style: 'margin-top:12px' }, `${odm(E.z.length, 'zadanie', 'zadania', 'zadań')}, 40 punktów, 90 minut. Zegar rusza po naciśnięciu przycisku. Gdy przerwiesz test albo zamkniesz aplikację, odpowiedzi się zapiszą, a zegar stanie.`),
-    h('ul', {}, h('li', {}, 'Przygotuj kartki, długopis, linijkę i prosty kalkulator.'), h('li', {}, 'Obliczenia prowadź na kartce, a w aplikacji wpisuj wyniki z jednostkami.'), h('li', {}, 'Tablice z arkusza otwiera przycisk „Tablice”.'), h('li', {}, 'Rozwiązania i punkty zobaczysz dopiero po zakończeniu.')),
+    h('ul', {}, h('li', {}, 'Przygotuj kartki, długopis, linijkę i prosty kalkulator.'), h('li', {}, 'Obliczenia prowadź na kartce, a w aplikacji wpisuj wyniki z jednostkami.'), h('li', {}, 'Tablice z arkusza otwiera przycisk „Tablice”.'), h('li', {}, 'Przy każdym zadaniu są „Notatki”. To brudnopis, jak na konkursie: nikt go nie ocenia.'), h('li', {}, 'Rozwiązania i punkty zobaczysz dopiero po zakończeniu.')),
     h('div.rzad', {}, h('button.btn.mal', { onclick: () => nowy(E, odswiez) }, 'Zacznij egzamin')));
 }
 function trwa(E, id, r, odswiez) {
@@ -59,7 +61,7 @@ function trwa(E, id, r, odswiez) {
   const zeg = h('b', {}, ''), ile = h('span.dim.maly'), pas = h('div.czas', {}, zeg, ile, h('button.btn.pod', { onclick: oknoTablic }, 'Tablice'));
   const licz = () => { ile.textContent = `odpowiedzi: ${odpowiedzi(E, r)} z ${E.z.length}`; };
   const zap = () => akt?.id === id && zmien(s => { if (s.e[id]) Object.assign(s.e[id], { o: r.o, c: teraz(), m: Date.now() }); }); // każda zmiana od razu, żeby nic nie zginęło po zamknięciu
-  const koniec = () => { const c = teraz(); clearInterval(tik); akt = null; const p = {};
+  const koniec = () => { Notatnik.zamknij(); const c = teraz(); clearInterval(tik); akt = null; const p = {};
     for (const z of E.z) { // zadania otwarte zostają do oceny, reszta od razu
       const o = r.o[z.id], brak = czyPuste(z, o);
       if (autoOcena(z)) p[z.id] = brak ? 0 : ocen(z, o).p;
@@ -67,8 +69,8 @@ function trwa(E, id, r, odswiez) {
     }
     zmien(s => { s.e[id] = { ...s.e[id], o: r.o, p, c, koniec: Date.now(), m: Date.now() }; }); for (const z of E.z) if (p[z.id] != null) zapiszWynik(z.id, p[z.id] / z.p); odswiez(); scrollTo(0, 0); };
   clearInterval(akt.tik); let n = 0; const tik = setInterval(tyk, 1000); Object.assign(akt, { tik, odswiez });
-  function tyk() { if (akt?.id !== id) return clearInterval(tik); if (document.hidden) return; if (++n % 10 === 0) zapiszCzas(); const z = MS - teraz(); if (z <= 0) { powiadom('Czas minął. Egzamin zakończony.'); return koniec(); } zeg.textContent = `${Math.floor(z / 6e4)}:${String(Math.floor(z / 1000) % 60).padStart(2, '0')}`; pas.classList.toggle('malo', z < 6e5); }
-  const el = h('div.egz', {}, pas, h('h1', {}, `Egzamin ${E.nr}`), E.z.map((z, i) => { const k = zadanie(z, { odp: r.o[z.id], kartka: true, zmiana: o => { r.o[z.id] = Array.isArray(o) ? [...o] : o; licz(); zap(); } }); k.el.prepend(h('h3', {}, `Zadanie ${i + 1}. (0–${z.p})`)); if (!autoOcena(z)) k.el.append(h('p.maly.dim', {}, 'Pełne rozwiązanie zapisz na kartce.')); return k.el; }),
+  function tyk() { if (akt?.id !== id) return clearInterval(tik); if (document.hidden) return; if (++n % 10 === 0) zapiszCzas(); const z = MS - teraz(); if (z <= 0) { powiadom('Czas minął. Egzamin zakończony.'); return koniec(); } zeg.textContent = `${Math.floor(z / 6e4)}:${String(Math.floor(z / 1000) % 60).padStart(2, '0')}`; pas.classList.toggle('malo', z < 6e5); Notatnik.czas(zeg.textContent, z < 6e5); }
+  const el = h('div.egz', {}, pas, h('h1', {}, `Egzamin ${E.nr}`), E.z.map((z, i) => { const k = zadanie(z, { odp: r.o[z.id], kartka: true, zmiana: o => { r.o[z.id] = Array.isArray(o) ? [...o] : o; licz(); zap(); } }); k.el.prepend(h('div.zn', {}, h('h3', {}, `Zadanie ${i + 1}. (0–${z.p})`), Notatnik.guzik({ id: z.id, a: id, tytul: `Zad. ${i + 1}`, zad: k.el, wstaw: k.dopisz, zegar: () => zeg.textContent }))); if (!autoOcena(z)) k.el.append(h('p.maly.dim', {}, 'Pełne rozwiązanie zapisz na kartce.')); return k.el; }),
     h('div.dol', {}, h('button.btn.pod', { onclick: () => { location.hash = '#/egzaminy'; powiadom('Odpowiedzi zapisane, zegar stoi.'); } }, 'Przerwij'), h('button.btn.mal', { onclick: async () => {
       const B = E.z.map((z, i) => czyPuste(z, r.o[z.id]) ? i + 1 : 0).filter(Boolean), tak = await pytanie('Zakończyć egzamin?', (B.length ? `Bez odpowiedzi: ${odm(B.length, 'zadanie', 'zadania', 'zadań')} (${B.join(', ')}). ` : '') + 'Po zakończeniu nie zmienisz odpowiedzi.', 'Zakończ', 'Wróć do zadań');
       if (akt?.id !== id) return; if (tak) koniec(); else if (B.length) el.querySelectorAll('.zad')[B[0] - 1].scrollIntoView({ block: 'start' }); // prosto do pierwszego pustego zadania
@@ -113,13 +115,14 @@ function wynik(T, E, id, r, odswiez) {
       h('div.suwak' + (S >= PROG ? '.ok' : ''), {}, h('i', { style: `width:${S / MAKS * 100}%` }), h('u', { style: `left:${PROG / MAKS * 100}%` }), h('small', { style: `left:${PROG / MAKS * 100}%` }, `próg ${PROG}`)), h('p.maly.dim', {}, `Czas: ${c} min${r.pr ? ', ' + odm(r.pr, 'przerwa', 'przerwy', 'przerw') : ''}.`));
   }; odsw();
   const wt = {}; for (const z of E.z) { const w = (wt[z.temat] ||= [0, 0]); w[0] += r.p[z.id] || 0; w[1] += z.p; }
+  const zEgzaminu = async (zid, i) => { const n = await N.czytaj(zid), q = [n, n?.p].find(x => x?.a === id && !N.pusta(x)); return q && h('details.dawna', {}, h('summary', {}, 'Notatka z egzaminu'), Notatnik.podglad(q, zid, `Egzamin ${E.nr}, zadanie ${i + 1}`)); };
   const slabe = Object.entries(wt).filter(([, [a, b]]) => a < b).sort((a, b) => (b[1][1] - b[1][0]) - (a[1][1] - a[1][0])).slice(0, 5);
   const pole = h('textarea', { 'aria-label': 'Odpowiedź Claude z punktami', placeholder: 'Wklej tu całą odpowiedź Claude' });
   const otw = E.z.some(z => !autoOcena(z));
   return h('div', {}, h('a.wstecz', { href: '#/egzaminy' }, '‹ Egzaminy'), h('h1', {}, `Egzamin ${E.nr}: wynik`), h('div', { style: 'margin-top:14px' }, glowa),
-    otw ? h('details', {}, h('summary', {}, 'Oceń zadania otwarte w Claude'), h('ol', {}, h('li', {}, 'Skopiuj prompt i wklej go w nowej rozmowie z Claude.'), h('li', {}, 'Dołącz zdjęcia kartek z obliczeniami.'), h('li', {}, 'Wklej tutaj całą odpowiedź, a punkty wczytają się same.')), h('p.maly.dim', {}, 'Konto Claude jest od 18 lat, więc ten krok robi osoba dorosła, na przykład na swoim urządzeniu po synchronizacji.'), h('div.rzad', {}, h('button.btn.gl', { onclick: () => kopiuj(promptDoClaude(E, stan().e[id])) }, 'Skopiuj prompt')), pole, h('div.rzad', {}, h('button.btn', { onclick: () => { const w = punktyZTekstu(E, pole.value), n = Object.keys(w).length; if (!n) return powiadom('Nie widzę punktów w tym tekście.'); ustaw(w, 'claude'); powiadom(`Wczytano punkty za ${odm(n, 'zadanie', 'zadania', 'zadań')}.`); odswiez(); } }, 'Wczytaj punkty'))) : null,
+    otw ? h('details', {}, h('summary', {}, 'Oceń zadania otwarte w Claude'), h('ol', {}, h('li', {}, 'Skopiuj prompt i wklej go w nowej rozmowie z Claude.'), h('li', {}, 'Dołącz zdjęcia kartek z obliczeniami. Notatkę z aplikacji zapiszesz jako obraz pod zadaniem.'), h('li', {}, 'Wklej tutaj całą odpowiedź, a punkty wczytają się same.')), h('p.maly.dim', {}, 'Konto Claude jest od 18 lat, więc ten krok robi osoba dorosła, na przykład na swoim urządzeniu po synchronizacji.'), h('div.rzad', {}, h('button.btn.gl', { onclick: () => kopiuj(promptDoClaude(E, stan().e[id])) }, 'Skopiuj prompt')), pole, h('div.rzad', {}, h('button.btn', { onclick: () => { const w = punktyZTekstu(E, pole.value), n = Object.keys(w).length; if (!n) return powiadom('Nie widzę punktów w tym tekście.'); ustaw(w, 'claude'); powiadom(`Wczytano punkty za ${odm(n, 'zadanie', 'zadania', 'zadań')}.`); odswiez(); } }, 'Wczytaj punkty'))) : null,
     slabe.length ? h('div', {}, h('h2', {}, 'Tu uciekło najwięcej punktów'), h('ul.lista', {}, slabe.map(([t, [a, b]]) => h('li', {}, h('a', { href: `#/t/${t}` }, h('b', {}, T.tematy.find(q => q.id === t)?.n || t), h('span.pr', {}, `${a} z ${b}`)))))) : null,
-    h('h2', {}, 'Zadania i rozwiązania'), h('div.egz', {}, E.z.map((z, i) => { const k = zadanie(z, { odp: r.o[z.id] }), oc = ocen(z, r.o[z.id] ?? k.odp()); k.el.prepend(h('h3', {}, `Zadanie ${i + 1}. (0–${z.p})`)); k.pokaz(oc); const p = r.p[z.id]; const nag = h('h3', {}, p == null ? 'Czeka na ocenę' : pkt(p) + ` z ${z.p}`);
+    h('h2', {}, 'Zadania i rozwiązania'), h('div.egz', {}, E.z.map((z, i) => { const k = zadanie(z, { odp: r.o[z.id] }), oc = ocen(z, r.o[z.id] ?? k.odp()); k.el.prepend(h('h3', {}, `Zadanie ${i + 1}. (0–${z.p})`)); k.pokaz(oc); if (stan().n[z.id] > 0) zEgzaminu(z.id, i).then(d => d && k.el.append(d)).catch(() => { }); const p = r.p[z.id]; const nag = h('h3', {}, p == null ? 'Czeka na ocenę' : pkt(p) + ` z ${z.p}`);
       const w = h('div.wynik' + (p == null ? '' : p === z.p ? '.ok' : p === 0 ? '.nie' : ''), {}, nag, h('div.tresc', { html: z.w }), !autoOcena(z) ? panelSamo(z, p ?? -1, v => { ustaw({ [z.id]: v }); nag.textContent = pkt(v) + ` z ${z.p}`; w.className = 'wynik' + (v === z.p ? ' ok' : v === 0 ? ' nie' : ''); odsw(); }) : null); k.el.append(w); return k.el; })),
     h('div.rzad', {}, h('button.btn', { onclick: () => nowy(E, odswiez) }, 'Rozwiąż jeszcze raz')));
 }

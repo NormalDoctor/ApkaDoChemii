@@ -28,6 +28,10 @@ const R = await p.evaluate(async () => {
       const cel = porzadek(ladnie(f.v[0]), f.k === 'r'); // wzory i równania
       for (const m of cel.matchAll(/ ([+→⇄]) |e⁻|[⁰¹²³⁴-⁹]*[⁺⁻]|[A-Z][a-z]?|[₀-₉]|\d|\S/g)) { const s = m[0]; if (m[1]) klik(z.id, 'dzialanie', m[1] === '⇄' ? '→' : m[1]); else if (/^[₀-₉]$/.test(s)) klik(z.id, 'cyfra', '₀₁₂₃₄₅₆₇₈₉'.indexOf(s)); else if (/^\d$/.test(s)) klik(z.id, 'cyfra', s); else klik(z.id, 'znak', s); }
       if (p.value !== cel) B(z.id, `wzór „${p.value}” zamiast „${cel}”`); st.wpisane++;
+      for (const m of cel.matchAll(/(?<=[A-Za-z)])[₀-₉](?![₀-₉])([⁰¹²³⁴-⁹]*[⁺⁻])?( ?)/g)) { // zapomniany indeks: kursor tuż za symbolem, za ładunkiem i za odstępem
+        const bez = cel.slice(0, m.index) + cel.slice(m.index + 1), q = (m[1] || '').length; for (const k of new Set([m.index, m.index + q, m.index + q + m[2].length])) { p.value = bez; p.setSelectionRange(k, k); klik(z.id, 'cyfra', '₀₁₂₃₄₅₆₇₈₉'.indexOf(m[0][0])); st.indeksy = (st.indeksy || 0) + 1; if (p.value !== cel) B(z.id, `indeks dopisany w ${k}: „${p.value}” zamiast „${cel}”`); }
+      }
+      p.value = cel; p.dispatchEvent(new Event('input', { bubbles: true }));
     }
     document.activeElement?.blur?.();
     if (z.typ !== 'otwarte') { if (!czyPelne(z, o)) B(z.id, 'niepełne ' + JSON.stringify(o)); if (k.wskaz()) B(z.id, 'wskazuje braki przy pełnej odpowiedzi'); const w = ocen(z, o); if (w.p !== z.p) B(z.id, `punkty ${w.p} z ${z.p} ${JSON.stringify(o)} ${JSON.stringify(w.cz)}`); k.pokaz(w); if (k.el.querySelector('.nie,.oc.nie')) B(z.id, 'oznaczone jako błąd'); if (document.documentElement.scrollWidth > innerWidth) B(z.id, 'po sprawdzeniu szersza niż ekran'); }

@@ -1,8 +1,8 @@
 // Postęp zapisany w przeglądarce: zapis, łączenie dwóch urządzeń, powtórki, opanowanie tematów, plan dnia.
 import { KONKURS } from './konfiguracja.js';
 const KLUCZ = 'chemia.postep.v1', DZIEN = 864e5;
-const pusty = () => ({ v: 1, z: {}, l: {}, x: {}, d: {}, p: {}, e: {}, s: {}, g: null });
-export const LS = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del: k => { try { localStorage.removeItem(k); } catch { } } };
+const pusty = () => ({ v: 1, z: {}, l: {}, x: {}, d: {}, p: {}, e: {}, s: {}, n: {}, g: null });
+export const LS = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del: k => { try { localStorage.removeItem(k); } catch { } }, klucze: p => { try { return Object.keys(localStorage).filter(k => k.startsWith(p)); } catch { return []; } } };
 let S; try { S = { ...pusty(), ...JSON.parse(LS.get(KLUCZ) || '{}') }; } catch { S = pusty(); }
 export const URZ = LS.get('chemia.urz') || (() => { const u = Math.random().toString(36).slice(2, 7); LS.set('chemia.urz', u); return u; })();
 const sluch = new Set();
@@ -23,6 +23,7 @@ export function polacz(A, B) {
   R.p = { ...A.p }; for (const i in B.p || {}) { const a = R.p[i], b = B.p[i]; R.p[i] = !a || b.o < a.o ? b : a; }
   R.e = { ...A.e }; for (const i in B.e || {}) R.e[i] = nowszy(R.e[i], B.e[i], q => q.m || 0);
   R.s = { ...A.s }; for (const i in B.s || {}) R.s[i] = nowszy(R.s[i], B.s[i], q => q.m || 0); // niedokończone testy i zestawy
+  R.n = { ...A.n }; for (const i in B.n || {}) if (Math.abs(B.n[i]) > Math.abs(R.n[i] || 0)) R.n[i] = B.n[i]; // spis notatek, treść leży w notatki.js
   R.g = nowszy(A.g, B.g, q => q.t); return R;
 }
 export function wczytaj(inny) { const przed = JSON.stringify(S); const R = polacz(S, inny); if (JSON.stringify(R) !== przed) zmien(s => { Object.assign(s, R); }); return R; }

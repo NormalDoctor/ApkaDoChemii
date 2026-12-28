@@ -1,6 +1,6 @@
 // Wyświetlanie i ocenianie pojedynczego zadania.
 import { h, tekst, pkt } from './dom.js';
-import { sprawdzRownanie, sprawdzIlosc, sprawdzTekst, sprawdzWzor } from './chem.js';
+import { sprawdzRownanie, sprawdzIlosc, sprawdzTekst, sprawdzWzor, szescienne } from './chem.js';
 import { poleWzoru, poleLiczby, poleNazwy, wzoryDoTekstu, zamknij } from './klawiatura.js';
 import { linijka } from './linijka.js';
 const LIT = 'ABCD';
@@ -10,9 +10,9 @@ export const czyPuste = (z, o) => o == null || (Array.isArray(o) ? o.every(x => 
 const jest = x => x != null && String(x).trim() !== '';
 export const czyPelne = (z, o) => z.typ === 'otwarte' || (Array.isArray(o) ? o.every(jest) : jest(o));
 
-// zwraca {el, odp(), pokaz(ocena), zablokuj(), wskaz()}; wskaz() zaznacza puste miejsca i podaje ich liczbę
+// zwraca {el, odp(), pokaz(ocena), zablokuj(), wskaz(), dopisz}; wskaz() zaznacza puste miejsca i podaje ich liczbę, dopisz(tekst) jest tylko w zadaniach otwartych
 export function zadanie(z, { odp, zmiana = () => { }, kartka } = {}) {
-  let o = odp ?? puste(z); if (Array.isArray(o)) o = [...o];
+  let o = odp ?? puste(z), dopisz = null; if (Array.isArray(o)) o = [...o];
   const q = h('div.q.tresc', { html: z.q }), cialo = h('div'), el = h('div.zad', {}, q, cialo), pokazy = [], miejsca = [];
   const pelne = i => jest(i == null ? o : o[i]), miejsce = (i, e) => { miejsca.push([i, e]); return e; };
   const zm = () => { miejsca.forEach(([i, e]) => { if (pelne(i)) e.classList.remove('brak'); }); zmiana(o); };
@@ -48,10 +48,11 @@ export function zadanie(z, { odp, zmiana = () => { }, kartka } = {}) {
     })));
   } else if (z.typ === 'otwarte') {
     const a = h('textarea', { 'aria-label': 'Twoje rozwiązanie', placeholder: 'Rozwiąż tutaj albo na kartce', value: o || '' }), rosnij = () => { a.style.height = 'auto'; if (a.scrollHeight) a.style.height = Math.max(132, a.scrollHeight + 3) + 'px'; };
-    a.addEventListener('input', e => { const v = a.value.replace(/(^|[\s\d])([cd]?m)\^?3(?![\d\w])/g, '$1$2³'); if (v !== a.value && !e.isComposing) { const s = a.selectionStart - (a.value.length - v.length); a.value = v; a.setSelectionRange(s, s); } o = a.value; rosnij(); zm(); });
+    a.addEventListener('input', e => { const v = szescienne(a.value); if (v !== a.value && !e.isComposing) { const s = a.selectionStart - (a.value.length - v.length); a.value = v; a.setSelectionRange(s, s); } o = a.value; rosnij(); zm(); });
     if (o) requestAnimationFrame(rosnij);
     const nk = kartka ? h('button.wzk.zawsze.nk', { type: 'button', 'aria-pressed': o === NA_KARTCE, onclick: () => { if (o && o !== NA_KARTCE) return; o = a.value = o ? '' : NA_KARTCE; nk.setAttribute('aria-pressed', !!o); zm(); } }, 'Mam na kartce') : null;
     cialo.append(a, h('div.pod-polem', {}, wzoryDoTekstu(a), nk));
+    dopisz = t => { if (a.disabled) return false; const w = o === NA_KARTCE ? '' : a.value.trimEnd(); nk?.setAttribute('aria-pressed', false); a.value = w + (w ? '\n' : '') + t; a.dispatchEvent(new Event('input')); return true; }; // tekst z notatek
   }
   // Dopasowywanie: dotknięta odpowiedź trafia do zaznaczonego wiersza, a zaznaczenie przechodzi do następnego pustego.
   function pary() {
@@ -70,7 +71,7 @@ export function zadanie(z, { odp, zmiana = () => { }, kartka } = {}) {
     rys(); cialo.append(h('div.pary', {}, W.map(w => w.e)), dol); el.zaznacz = i => { akt = i; rys(); };
   }
   return {
-    el, odp: () => o,
+    el, odp: () => o, dopisz,
     wskaz() { const B = miejsca.filter(([i]) => !pelne(i)); miejsca.forEach(m => m[1].classList.toggle('brak', B.includes(m))); if (B.length) { el.zaznacz?.(B[0][0]); B[0][1].scrollIntoView({ block: 'center', behavior: 'smooth' }); } return B.length; },
     zablokuj() { zamknij(); el.querySelectorAll('.wzk,.rz').forEach(x => x.remove()); el.querySelectorAll('.brak').forEach(x => x.classList.remove('brak')); el.querySelectorAll('button:not(.lin),textarea,input').forEach(x => { x.disabled = true; }); },
     pokaz(oc) { this.zablokuj(); pokazy.forEach(f => f(oc)); },

@@ -101,22 +101,29 @@ const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹
 export function normalizuj(src, oczekiwane = []) {
   let s = src.replace(/[₀-₉]/g, c => SUB.indexOf(c));
   s = s.replace(/[⁰¹²³⁴-⁹]*[⁺⁻]/g, t => '^' + [...t].map(c => c === '⁺' ? '+' : c === '⁻' ? '-' : SUP.indexOf(c)).join(''));
-  s = s.replace(/[−–]/g, '-').replace(/[⟶→⇒]/g, '->').replace(/⇄|⇌/g, '->').replace(/<=>|<->|=>|=/g, '->').replace(/[*•∙]/g, '·').replace(/[↑↓]/g, '');
+  s = s.replace(/[−–]/g, '-').replace(/[⟶→⇒⇄⇌]/g, ' -> ').replace(/<=>|<->|=>|=/g, '->').replace(/[*•∙]/g, '·').replace(/[↑↓]/g, '');
   s = s.replace(/([A-Za-z0-9)\]])-->/g, '$1- ->').replace(/-->/g, '->');
-  s = s.replace(/([A-Za-z0-9)\]])\s+(\d[+-])(?=\s|$)/g, '$1^$2');
+  s = s.replace(/([A-Za-z0-9)\]])\s+(\d[+-])(?=\s*(?:\+|->|$))/g, '$1^$2'); // „SO4 2-” to jon, ale „N 2+ 3H2” to azot i wodór
+  s = s.replace(/\s+\+(?=\s*\+)/g, '+').replace(/([A-Za-z0-9)\]])\s+-(?!>)/g, '$1-'); // „Ag + + Cl -” to też jony
   s = s.replace(/\((s|c|g|aq|stały|gaz)\)/g, '');
   return s.trim();
 }
 
-const wSub = s => s.replace(/\d/g, c => SUB[c]), wSup = s => s.replace(/\d/g, c => SUP[c]).replace('+', '⁺').replace(/[-−]/, '⁻');
+const wSub = s => s.replace(/\d/g, c => SUB[c]), zSub = s => s.replace(/[₀-₉]/g, c => SUB.indexOf(c)), zSup = s => s.replace(/[⁰¹²³⁴-⁹]/g, c => SUP.indexOf(c)), wSup = s => s.replace(/\d/g, c => SUP[c]).replace('+', '⁺').replace(/[-−]/, '⁻');
 // Zapis widoczny w polu: indeksy, ładunki i strzałka jako znaki Unicode. Zmienia tylko to, co jest już jednoznaczne, więc działa też w trakcie pisania.
+// Cyfra przy symbolu jest zawsze indeksem na dole: także po spacji („N 2 + …”), wpisana jako ² z klawiatury telefonu i dopisana za ładunkiem.
 export function ladnie(src) {
-  return src.replace(/\s*\n\s*/g, ' ').replace(/[*•∙]/g, '·').replace(/<=>|<->/g, '⇄').replace(/([A-Za-z0-9)\]₀-₉])-->/g, '$1⁻→').replace(/⁻>/g, '→').replace(/[-−–]{1,2}>|=>|⟶|⇒/g, '→')
+  return src.replace(/\s*\n\s*/g, ' ').replace(/[*•∙]/g, '·').replace(/<=>|<->/g, '⇄').replace(/([A-Za-z)\]])-->/g, '$1⁻→').replace(/([\d₀-₉])-->/g, '$1-→').replace(/⁻>/g, '→').replace(/[-−–]{1,2}>|=>|⟶|⇒/g, '→')
     .replace(/\^(\d*[+\-−])/g, (_, t) => wSup(t))
-    .replace(/(^|[^A-Za-z)\]₀-₉])([₀-₉]+)/g, (_, a, d) => a + d.replace(/./g, c => SUB.indexOf(c)))
+    .replace(/[⁰¹²³⁴-⁹]+(?![⁰¹²³⁴-⁹]*[⁺⁻])/g, t => zSup(t))
+    .replace(/([A-Za-z)\]])( +)([\d₀-₉]+)(?=(\s*)([+→⇄=]|$))/g, (_, a, sp, d, od, po) => a + d + (po && !od ? sp : ''))
+    .replace(/(^|[^A-Za-z)\]₀-₉])([₀-₉]+)/g, (_, a, d) => a + zSub(d))
     .replace(/([A-Za-z)\]₀-₉])(\d+)/g, (_, a, d) => a + wSub(d))
+    .replace(/([A-Z][a-z]?|[)\]₀-₉])([⁰¹²³⁴-⁹]*[⁺⁻])([\d₀-₉]+)/g, (_, a, q, d) => a + wSub(d) + q)
     .replace(/([A-Za-z)\]₀-₉])\.(?=\d*[A-Z(])/g, '$1·');
 }
+// „20 cm3” w zwykłym tekście
+export const szescienne = s => s.replace(/(^|[\s\d])([cd]?m)\^?3(?![\d\w])/g, '$1$2³');
 // Po wyjściu z pola: dokładnie to, co zrozumie sprawdzanie, np. „Ba2+ + SO42-” jako jony.
 export function porzadek(t, rownanie = true) {
   if (!t.trim()) return '';
@@ -185,6 +192,12 @@ export function bilansJadrowy(src) { // ^226_88Ra -> ^222_86Rn + ^4_2He
 }
 
 const mapa = strona => { const m = {}; for (const g of strona) m[g.k] = (m[g.k] || 0) + g.n; return m; };
+// „HCl + H₂O → H₃O⁺ + Cl⁻” znaczy to samo co „HCl → H⁺ + Cl⁻”: H₃O⁺ rozpisuje na H⁺ i wodę, a wodę powtórzoną po obu stronach skreśla
+function bezH3O(l, p) {
+  const [L, P] = [l, p].map(m => { const { 'H3O^+': n = 0, ...r } = m; if (n) { r['H^+'] = (r['H^+'] || 0) + n; r.H2O = (r.H2O || 0) + n; } return r; });
+  const w = Math.min(L.H2O || 0, P.H2O || 0); if (w) for (const m of [L, P]) if (!(m.H2O -= w)) delete m.H2O;
+  return [L, P];
+}
 const ladunek = q => q === 0 ? '0' : `${Math.abs(q)}${q > 0 ? '+' : MINUS}`;
 
 // Porównuje wpisane równanie z wzorcem (lub kilkoma dopuszczalnymi).
@@ -195,7 +208,8 @@ export function sprawdzRownanie(wpis, wzorce) {
   let u;
   try { u = parseEquation(wpis, oczek); } catch (e) { return { ok: false, msg: `Nie mogę odczytać równania: ${e.message}.` }; }
   for (const w of W) {
-    const a = mapa(u.L), b = mapa(u.P), c = mapa(w.L), d = mapa(w.P);
+    let a = mapa(u.L), b = mapa(u.P), c = mapa(w.L), d = mapa(w.P);
+    if ([a, b, c, d].some(m => m['H3O^+'])) { [a, b] = bezH3O(a, b); [c, d] = bezH3O(c, d); }
     const kl = (x, y) => Object.keys(x).length === Object.keys(y).length && Object.keys(x).every(k => k in y);
     if (kl(a, c) && kl(b, d)) {
       const r = [...Object.keys(c).map(k => a[k] / c[k]), ...Object.keys(d).map(k => b[k] / d[k])];
@@ -269,7 +283,7 @@ export function sprawdzWzor(wpis, warianty) {
   const n = s => gatunekKlucz(normalizuj(s), new Set(warianty.map(x => normalizuj(x).replace(/\s+/g, ''))));
   let w;
   try { w = n(wpis); parseFormula(w); } catch (e) { return { ok: false, msg: wpis.trim() ? `Nie mogę odczytać wzoru: ${e.message}.` : 'Brak odpowiedzi.' }; }
-  if (warianty.some(v => normalizuj(v).replace(/\s+/g, '') === w)) return { ok: true };
+  if (warianty.some(v => normalizuj(v).replace(/\s+/g, '') === w) || (w === 'H3O^+' && warianty.includes('H^+'))) return { ok: true };
   const baza = parseFormula(w);
   const ten = warianty.some(v => { const p = parseFormula(normalizuj(v)); return p.q === baza.q && JSON.stringify(Object.entries(p.atoms).sort()) === JSON.stringify(Object.entries(baza.atoms).sort()); });
   return { ok: false, msg: ten ? 'Skład się zgadza, ale wzór zapisuje się w innej kolejności.' : 'To nie ten wzór.' };

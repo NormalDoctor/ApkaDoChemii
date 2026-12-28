@@ -6,23 +6,31 @@ Aplikacja offline do nauki przed etapem rejonowym konkursu chemicznego (woj. maz
 
 Strona działa z GitHub Pages: **Settings → Pages → Deploy from a branch → `main` / root**. Otwórz ją raz z internetem, a potem dodaj do ekranu głównego (telefon) albo zainstaluj z paska adresu (Chrome, Edge). Od tej chwili działa offline.
 
-Na iPhonie najpierw dodaj ikonę (Safari → Udostępnij → Do ekranu początkowego), a dopiero potem zacznij naukę. Aplikacja z ikony i Safari mają na iPhonie osobną pamięć, więc postęp z jednej nie widać w drugiej.
+Na iPadzie i iPhonie najpierw dodaj ikonę (Safari → Udostępnij → Do ekranu początkowego), a dopiero potem zacznij naukę. Aplikacja z ikony i Safari mają tam osobną pamięć, więc postępu z jednej nie widać w drugiej.
 
 Lokalnie: `python3 -m http.server` w katalogu repo i `http://localhost:8000`.
 
-## Synchronizacja telefonu z laptopem
+## Synchronizacja urządzeń
 
-1. W konsoli Firebase utwórz projekt i bazę Firestore w trybie produkcyjnym.
-2. W zakładce Rules wklej zawartość `firestore.rules`.
-3. Dodaj aplikację webową i wklej jej `firebaseConfig` do `konfiguracja.js`.
-4. Uruchom `npm run buduj` i wypchnij zmiany, żeby zainstalowane aplikacje pobrały nową wersję.
-5. W aplikacji: Postęp → Utwórz kod, a na drugim urządzeniu wpisz ten sam kod.
+Baza jest podłączona (`konfiguracja.js`). W aplikacji: Postęp → Utwórz kod, a na pozostałych urządzeniach wpisz ten sam kod. Przenoszą się postęp, niedokończone testy i notatki razem z rysunkami.
 
-Kod synchronizacji nie trafia do repozytorium. Bez Firebase postęp można przenieść ręcznie: Postęp → Przenieś postęp ręcznie.
+`firebaseConfig` nie jest tajny, wskazuje tylko projekt. Danych pilnują reguły z `firestore.rules` i 25-znakowy kod, którego nie wolno publikować. Kod nie trafia do repozytorium. Postęp leży w dokumencie `postep/{kod}`, a każda notatka osobno w `postep/{kod}/notatki/{zadanie}`.
+
+Własna baza: nowy projekt w konsoli Firebase, Firestore w trybie produkcyjnym, w zakładce Rules zawartość `firestore.rules`, potem aplikacja webowa i jej `firebaseConfig` w `konfiguracja.js`. Po zmianie `npm run buduj`, żeby zainstalowane aplikacje pobrały nową wersję.
+
+Bez bazy postęp można przenieść ręcznie: Postęp → Przenieś postęp ręcznie. Notatki przechodzą wtedy bez rysunków.
+
+## Notatki przy zadaniach
+
+Przycisk „Notatki” jest przy każdym zadaniu, także w egzaminie, gdzie działa jak brudnopis. Pisze się zwykłą klawiaturą albo klawiaturą wzorów, która ma tam dodatkowo znaki do obliczeń. „Włącz rysik” otwiera pod tekstem kartkę w kratkę z piórem, gumką i cofaniem. Domyślnie jest wyłączona, a urządzenie pamięta ostatni wybór. Dopóki nie pojawi się rysik, rysuje palec, a dwa palce przewijają. Potem rysik pisze, a palec tylko przewija.
+
+Na telefonie i na tablecie pionowo notatki są pod zadaniem, na tablecie poziomo i na laptopie obok. „Ukryj polecenie” oddaje notatkom cały ekran. W zadaniach otwartych tekst notatki można wstawić do odpowiedzi. Przy kolejnym podejściu notatka jest czysta, a poprzednia pokazuje się po sprawdzeniu odpowiedzi. Wszystkie są w Tematy → Moje notatki, skąd można je zapisać jako obraz.
+
+Kod: `notatnik.js` (okno), `kartka.js` (rysowanie), `notatki.js` (zapis w IndexedDB i łączenie urządzeń).
 
 ## Wpisywanie odpowiedzi i niedokończone testy
 
-Pola na wzory i równania mają własną klawiaturę (`klawiatura.js`). Cyfra po symbolu staje się indeksem, przed wzorem współczynnikiem, a ładunki mają osobne klawisze. „Inne” otwiera cały układ okresowy, „abc” wraca do klawiatury telefonu. Na laptopie można też pisać zwyczajnie: `SO4^2-` i `->` zamieniają się same.
+Pola na wzory i równania mają własną klawiaturę (`klawiatura.js`). Cyfra po symbolu staje się indeksem, przed wzorem współczynnikiem, a ładunki mają osobne klawisze. Zapomniany indeks można dopisać później, także gdy kursor stoi za odstępem albo za ładunkiem. „Inne” otwiera cały układ okresowy, „abc” wraca do klawiatury telefonu. Na laptopie można też pisać zwyczajnie: `SO4^2-` i `->` zamieniają się same.
 
 Pola na liczby mają klawiaturę z cyframi i kompletem jednostek. Jednostkę można wybrać przed liczbą albo po niej, a dotknięcie innej ją zamienia. Zestaw jednostek jest zawsze ten sam, żeby niczego nie podpowiadał. Przy nazwach związków są przyciski z wartościowością, w dopasowaniach dotyka się odpowiedzi, a wykres ma linijkę do odczytywania (`linijka.js`).
 
@@ -37,7 +45,8 @@ Lekcje i zadania są w `tresc/*.md`, format opisuje `docs/FORMAT.md`. Po zmianie
 ```
 npm run buduj   # tworzy dane/tresc.json i nową wersję pamięci offline
 npm test        # bilans równań, przeliczenie wyników, zgodność ocen
-node narzedzia/test-dotyk.mjs   # każde zadanie rozwiązane jak na telefonie (wymaga Playwright)
+node narzedzia/test-dotyk.mjs     # każde zadanie rozwiązane jak na telefonie (wymaga Playwright)
+node narzedzia/test-notatki.mjs   # notatki, rysik i synchronizacja dwóch urządzeń z udawaną bazą
 ```
 
 Zadania są własne, wzorowane na układzie arkuszy MKO. Oryginalne arkusze są podlinkowane w zakładce Egzaminy.

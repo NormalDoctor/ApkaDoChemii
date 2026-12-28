@@ -1,3 +1,4 @@
+import fs from 'node:fs'; import { wlasciwe } from '../klawiatura.js';
 import { ladnaIlosc, podzielIlosc, porzadekIlosci, ladnie, porzadek, fmt, parseEquation, bilans, sprawdzRownanie, sprawdzIlosc, sprawdzTekst, sprawdzWzor, M, M0, bilansJadrowy } from '../chem.js';
 let zle = 0; const t = (n, w) => { if (!w) { zle++; console.log('BŁĄD:', n); } };
 const b = s => bilans(parseEquation(s)).ok;
@@ -31,6 +32,23 @@ for (const w of ['2Al2(SO4)3 + 6NaOH -> 2Al(OH)3', 'Ba^2+ + SO4^2- -> BaSO4', 'C
 const pz = (w, o, r) => t(`porzadek ${w} → ${porzadek(w, r)}`, porzadek(w, r) === o);
 pz('Ba2+ + SO42- -> BaSO4', 'Ba²⁺ + SO₄²⁻ → BaSO₄'); pz('2Na+2H2O=2NaOH+H2', '2Na + 2H₂O → 2NaOH + H₂'); pz('HPO42-', 'HPO₄²⁻', false); pz('H2SO4', 'H₂SO₄', false); pz('Na2CO3*10H2O', 'Na₂CO₃·10H₂O', false); pz('h2so4', 'h₂so₄', false); pz('2Na +', '2Na +');
 for (const w of ['2Na + 2H2O -> 2NaOH + H2', 'Al^3+ + 3OH^- -> Al(OH)3', '(CaSO4)2·H2O + 3H2O -> 2CaSO4·2H2O']) { t('ładny zapis rozumiany: ' + w, r(ladnie(w), w).ok && r(porzadek(ladnie(w)), w).ok); }
+// indeks zawsze na dole: dopisany później, po spacji, za ładunkiem, jako ² z klawiatury telefonu
+l('N 2+ 3H₂ → 2NH₃', 'N₂ + 3H₂ → 2NH₃'); l('H 2 + O 2 → H₂O', 'H₂ + O₂ → H₂O'); pz('H 2 + O 2 → H 2 O', 'H₂ + O₂ → H₂O'); l('H²O', 'H₂O'); l('H²SO⁴', 'H₂SO₄'); l('SO²⁻4', 'SO₄²⁻'); l('Ca²⁺ + 2Cl⁻', 'Ca²⁺ + 2Cl⁻'); l('S + 2e⁻ → S²⁻', 'S + 2e⁻ → S²⁻'); l('²H₂O', '2H₂O'); l('CO + ', 'CO + '); l('CO + 2', 'CO + 2');
+pz('N 2+ 3H2 -> 2NH3', 'N₂ + 3H₂ → 2NH₃'); pz('SO4 2-', 'SO₄²⁻', false); pz('Ca 2+ + 2Cl- -> CaCl2', 'Ca²⁺ + 2Cl⁻ → CaCl₂'); pz('Ag + + Cl - -> AgCl', 'Ag⁺ + Cl⁻ → AgCl'); pz('Ag⁺ + Cl⁻→AgCl', 'Ag⁺ + Cl⁻ → AgCl');
+const pisz = x => { let p = ''; for (const c of x) p = ladnie(p + c); return porzadek(p); };
+{ // wszystkie równania z aplikacji: pisane zwykłą klawiaturą z różnymi odstępami i z indeksem dopisanym na końcu
+  const T = JSON.parse(fs.readFileSync(new URL('../dane/tresc.json', import.meta.url))), R = [...T.tematy, ...T.egz].flatMap(q => q.z).flatMap(z => (z.f || []).filter(f => f.k === 'r').map(f => [z.id, f.v])); let n = 0;
+  for (const [id, v] of R) {
+    const w = v[0].replace(/\^/g, ''); for (const x of [w, w.replace(/ /g, ''), w.replace(/ (\+|->) /g, '$1 '), w.replace(/ (\+|->) /g, ' $1')]) { n++; t(`${id} pisane „${x}” → ${pisz(x)}`, sprawdzRownanie(pisz(x), v).ok); }
+    const cel = porzadek(ladnie(v[0])); for (const m of cel.matchAll(/[A-Za-z)]([₂-₉])(?= [+→])/g)) { n++; const i = m.index + 1, bez = cel.slice(0, i) + ' ' + '₀₁₂₃₄₅₆₇₈₉'.indexOf(m[1]) + cel.slice(i + 2); t(`${id} dopisany indeks „${bez}”`, ladnie(bez) === cel); }
+  }
+  console.log(`zapis równań: ${n} prób`);
+}
+// H₃O⁺ zamiast H⁺
+t('h1', r('HCl + H2O → H3O⁺ + Cl⁻', 'HCl -> H^+ + Cl^-').ok); t('h2', r('H2SO4 + 2H2O -> 2H3O+ + SO42-', 'H2SO4 -> 2H^+ + SO4^2-').ok); t('h3', r('H3O+ + OH- -> 2H2O', 'H^+ + OH^- -> H2O').ok); t('h4', r('CO3^2- + 2H3O^+ -> CO2 + 3H2O', 'CO3^2- + 2H^+ -> CO2 + H2O').ok);
+t('h5', !r('HCl -> H3O+ + Cl-', 'HCl -> H^+ + Cl^-').ok && r('HCl -> H3O+ + Cl-', 'HCl -> H^+ + Cl^-').msg.includes('Atomy')); t('h6', !r('H2SO4 + H2O -> H3O+ + HSO4-', 'H2SO4 -> 2H^+ + SO4^2-').ok); t('h7', !r('Na2O + H2O -> 2NaOH', '2Na + 2H2O -> 2NaOH + H2').ok); t('h8', sprawdzWzor('H3O+', ['H^+']).ok && !sprawdzWzor('H3O+', ['OH^-']).ok);
+// kursor postawiony palcem w odstępie wraca do właściwej substancji
+for (const [v, k, o] of [['N + 3H₂', 1, 1], ['N + 3H₂', 2, 1], ['N + 3H₂', 3, 4], ['N + 3H₂', 4, 4], ['N ', 2, 1], ['N + ', 4, 4], ['', 0, 0], ['Ba²⁺ + S', 5, 4], ['2Na', 1, 1]]) t(`kursor ${v}|${k} → ${wlasciwe(v, k)}`, wlasciwe(v, k) === o);
 console.log(fmt('^226_88Ra -> ^222_86Rn + ^4_2He')); console.log(fmt('CuSO4·5H2O ->[temp.] CuSO4 + 5H2O')); console.log(fmt('SO4^2-'), fmt('Na2CO3·xH2O'), fmt('Fe_xO_y'));
 console.log(zle ? `${zle} błędów` : 'chem: wszystkie testy przeszły');
 process.exit(zle ? 1 : 0);
