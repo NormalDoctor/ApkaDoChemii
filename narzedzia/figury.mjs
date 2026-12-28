@@ -115,7 +115,7 @@ R.strukt = a => {
     at.forEach(([s, x, y]) => { b += T(x0 + x, cy + y + 6, s, 'text-anchor="middle" font-size="17" font-weight="600"'); });
     if (!bez) b += T(x0 + 80, cy + (wys === 142 ? 74 : 48), wz(n), 'text-anchor="middle" fill-opacity=".75"');
   });
-  return svg(kol * 200 - (N.length < 2 ? 20 : 0), Math.ceil(N.length / kol) * wys - (bez ? 18 : 0), b, bez ? 'Wzór strukturalny' : 'Wzory strukturalne: ' + N.join(', '));
+  return svg(kol * 200, Math.ceil(N.length / kol) * wys - (bez ? 18 : 0), b, bez ? 'Wzór strukturalny' : 'Wzory strukturalne: ' + N.join(', '));
 };
 // wykres: "x=Czas, min;0;12;2 y=Objętość;0;500;100 | nazwa: 0,0 2,10 | nazwa2: ..."
 export function wykres({ x, y, s, punkty, bez, proste }) {

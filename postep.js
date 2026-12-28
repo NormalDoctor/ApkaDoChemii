@@ -47,7 +47,7 @@ export const zrobione = t => t.z.filter(z => S.z[z.id]).length;
 export const poziom = p => p === 0 ? 0 : p < 25 ? 1 : p < 45 ? 2 : p < 60 ? 3 : p < 75 ? 4 : p < 85 ? 5 : p < 100 ? 6 : 7;
 export const dzisZrobione = () => Object.values(S.d[dzien()] || {}).reduce((a, u) => a + u[0], 0);
 
-const EGZ_DNI = { 11: 1, 7: 2, 4: 3, 2: 4 }; // ile dni przed konkursem: który próbny egzamin
+const EGZ_DNI = { 13: 1, 11: 2, 9: 3, 7: 4, 4: 5, 2: 6 }; // ile dni przed konkursem: który próbny egzamin
 export function planDnia(tematy, ileEgz) {
   const D = dniDoKonkursu(), k = dzien(), out = [];
   const pow = doPowtorki(); const zrobEgz = nr => Object.values(S.e).some(e => e.nr === nr && e.koniec);

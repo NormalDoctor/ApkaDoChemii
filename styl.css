@@ -41,7 +41,7 @@ button,input,textarea{font:inherit;color:inherit}button,a,label,summary{-webkit-
 .glowa{display:flex;gap:16px;align-items:flex-start;margin-bottom:18px}
 /* listy */
 .lista{list-style:none;margin:0;padding:0;border-top:1px solid var(--linia)}.lista>li{border-bottom:1px solid var(--linia)}.lista a,.lista .w{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:12px 2px;text-decoration:none;min-height:48px}.lista .pr{color:var(--dim);white-space:nowrap}
-.lista a:hover b{text-decoration:underline}
+.lista a:hover b{text-decoration:underline}.ark{display:grid;gap:2px;padding:12px 2px}.ark div{display:flex;gap:18px}.ark a{display:inline-flex;min-height:44px;padding:0;text-decoration:underline;text-underline-offset:4px}
 @media(min-width:660px){.uklad{grid-template-columns:repeat(5,1fr)}}
 /* treść lekcji */
 .tresc h2:first-child{margin-top:6px}.tresc ul,.tresc ol{margin:0 0 14px;padding-left:24px}.tresc li{margin:5px 0}.tresc li::marker{color:var(--dim)}
@@ -80,6 +80,8 @@ input[type=text],textarea{width:100%;min-height:46px;padding:8px 12px;border:1.5
 .pod-polem{display:flex;flex-wrap:wrap;gap:4px 22px}.nk[aria-pressed=true]{text-decoration:none;font-weight:600}.nk[aria-pressed=true]::before{content:"✓\00a0";color:var(--dobrze)}
 /* wykres z linijką */
 .przy{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px;margin:-8px 0 12px;font-size:15.5px}.lnk{min-height:42px;padding:0 2px;border:0;background:none;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.mierzy{touch-action:none;cursor:crosshair}.linie path{stroke:var(--malina);stroke-width:1.3;fill:none}.linie circle{fill:none;stroke:var(--malina);stroke-width:1.6}
+.rysw{display:grid;gap:10px}.osw>span{display:block;font-size:15.5px;margin-bottom:4px}.rysuj{display:block;width:100%;max-width:560px;height:auto;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;cursor:crosshair;fill:currentColor;font-size:13px}.rysuj *{pointer-events:none}.stop .rysuj{cursor:default}.rysuj .os{fill:none;stroke:var(--rys);stroke-width:1.4}.rysuj .li{fill:none;stroke:var(--s1);stroke-width:2.2}.rysuj .do{fill:none;stroke:var(--malina);stroke-width:1.2;stroke-dasharray:4 3}.rysuj .pk{fill:var(--s1);stroke:var(--tlo);stroke-width:1.5}.rysuj .akt{fill:var(--malina)}.rysuj .wz{fill:none;stroke:var(--dobrze);stroke-width:2.2}.rysuj .wp{fill:none;stroke:var(--dobrze);stroke-width:2}.rysuj .zl{fill:none;stroke:var(--zle);stroke-width:2.4}
+.wsk{margin:0;min-height:1.5em}.wsk:empty{display:none}.wsk.uwaga{color:var(--zle)}.przes{display:flex;gap:6px;flex-wrap:wrap}.przes button{min-width:48px;min-height:46px;border:1.5px solid var(--linia);border-radius:6px;background:var(--tlo);cursor:pointer;padding:0 12px}.przes button:disabled{opacity:.45;cursor:default}
 input.li{font-size:20px;min-height:52px}input.li::placeholder,textarea.wz::placeholder{font-size:17px}
 /* wzory: pole i klawiatura */
 textarea.wz{min-height:52px;padding:10px 12px;font-size:20px;line-height:1.45;resize:none;overflow:hidden;background-image:none;display:block}textarea.wz:focus{outline:3px solid var(--malina);outline-offset:1px}

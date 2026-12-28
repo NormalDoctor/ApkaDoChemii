@@ -34,6 +34,8 @@ Pola na wzory i równania mają własną klawiaturę (`klawiatura.js`). Cyfra po
 
 Pola na liczby mają klawiaturę z cyframi i kompletem jednostek. Jednostkę można wybrać przed liczbą albo po niej, a dotknięcie innej ją zamienia. Zestaw jednostek jest zawsze ten sam, żeby niczego nie podpowiadał. Przy nazwach związków są przyciski z wartościowością, w dopasowaniach dotyka się odpowiedzi, a wykres ma linijkę do odczytywania (`linijka.js`).
 
+Wykres rysuje się w aplikacji (`rysuj.js`): wybiera się podpisy osi i skalę, a potem stawia punkty stuknięciem. Punkt można przeciągnąć albo przesunąć strzałkami. Osie i punkty są oceniane osobno, jak w kluczu konkursowym.
+
 „Sprawdź” przy niepełnej odpowiedzi pokazuje, czego brakuje. „Nie wiem” odsłania rozwiązanie i liczy zadanie jako nierozwiązane. Na laptopie Enter sprawdza i przechodzi dalej, a litery A–D zaznaczają odpowiedź.
 
 Testy, zestawy zadań i egzaminy zapisują się po każdej zmianie. Po zamknięciu aplikacji na ekranie „Dziś” czekają przyciski „Kontynuuj test” i „Odrzuć test”. Zegar egzaminu stoi, gdy egzamin jest zamknięty. Wyjście do innej aplikacji na mniej niż 15 minut liczy się do czasu.
@@ -47,6 +49,7 @@ npm run buduj   # tworzy dane/tresc.json i nową wersję pamięci offline
 npm test        # bilans równań, przeliczenie wyników, zgodność ocen
 node narzedzia/test-dotyk.mjs     # każde zadanie rozwiązane jak na telefonie (wymaga Playwright)
 node narzedzia/test-notatki.mjs   # notatki, rysik i synchronizacja dwóch urządzeń z udawaną bazą
+node narzedzia/test-wykres.mjs    # rysowanie wykresu dotykiem, myszą i strzałkami
 ```
 
 Zadania są własne, wzorowane na układzie arkuszy MKO. Oryginalne arkusze są podlinkowane w zakładce Egzaminy.

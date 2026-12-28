@@ -16,7 +16,7 @@ const motyw = () => { const m = P.LS.get('chemia.motyw') || 'auto'; const c = m 
 const minut = html => Math.max(2, Math.round(html.replace(/<svg.*?<\/svg>/gs, '').replace(/<[^>]+>/g, ' ').split(/\s+/).length / 150));
 const wstecz = (href, n) => h('a.wstecz', { href }, '‹ ' + n);
 
-const kafelek = (t, duzy) => { const p = P.opanowanie(t), at = { 'data-p': P.poziom(p), 'aria-label': `${t.n}, opanowanie ${p}%` }, dz = [h('span.nr', {}, t.nr), h('span.pr', {}, P.zrobione(t) ? p + '%' : ''), h('span.sy', {}, t.sym), h('span.na', {}, t.n)]; return duzy ? h('div.kaf.duzy', at, dz.slice(0, 3)) : h('a.kaf', { href: `#/t/${t.id}`, ...at }, dz); };
+const kafelek = (t, duzy) => { const p = P.opanowanie(t), at = { 'data-p': P.poziom(p), 'aria-label': `${t.n}, opanowanie ${p}%` }, dz = [h('span.nr', {}, t.nr), h('span.pr', {}, P.zrobione(t) ? p + '%' : ''), h('span.sy', {}, t.sym), h('span.na', {}, t.n.replace('twórczość', '\u00adtwórczość'))]; return duzy ? h('div.kaf.duzy', at, dz.slice(0, 3)) : h('a.kaf', { href: `#/t/${t.id}`, ...at }, dz); };
 const skala = () => h('div', {}, h('div.skala', { 'aria-hidden': 'true' }, [['#C9372C', '1%'], ['#EE8A1D', '25%'], ['#F3C81C', '45%'], ['#37802F', '60%'], ['#177F7A', '75%'], ['#2467B3', '85%, próg'], ['#5A3A93', '100%']].map(([c, n]) => h('span', {}, h('i', { style: 'background:' + c }), n))), h('p.maly.dim', {}, 'Kolor kafelka to opanowanie tematu, jak na papierku wskaźnikowym. Biały temat jeszcze czeka.'));
 const uklad = e => h('div.uklad', {}, T.tematy.filter(t => t.etap === e).map(t => kafelek(t)));
 

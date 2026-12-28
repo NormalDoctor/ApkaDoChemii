@@ -20,6 +20,10 @@ const R = await p.evaluate(async () => {
     else for (const [i, f] of z.f.entries()) {
       const pole = k.el.querySelectorAll('.pole')[i];
       if (f.o) { [...pole.querySelectorAll('.wyb button')].find(x => x.textContent.replace('−', '-') === f.v[0].replace('−', '-')).click(); continue; }
+      if (f.k === 'g') { // wykres: podpisy osi, skala i stuknięcie w każdy punkt
+        const O = [...pole.querySelectorAll('.osw')]; O[0].querySelectorAll('button')[f.x.t].click(); O[1].querySelectorAll('button')[f.y.t].click(); if (f.s) O[2].querySelectorAll('button')[f.s.indexOf(f.y.k)].click();
+        const s = pole.querySelector('.rysuj'), r = s.getBoundingClientRect(), m = r.width / 380; for (const [x, y] of f.v) { const q = { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', clientX: r.left + (54 + (x - f.x.a) / (f.x.b - f.x.a) * 312) * m, clientY: r.top + (272 - (y - f.y.a) / (f.y.b - f.y.a) * 260) * m }; s.dispatchEvent(new PointerEvent('pointerdown', q)); s.dispatchEvent(new PointerEvent('pointerup', q)); } st.wykresy = (st.wykresy || 0) + 1; continue;
+      }
       const p = pole.querySelector('input,textarea'); p.focus();
       if (f.k === 't') { // litery z klawiatury telefonu, wartościowość z przycisków
         st.wst++; for (const cz of f.v[0].split(/(\([IVX]+\))/)) { if (!cz) continue; if (/^\(/.test(cz)) { const r = [...pole.querySelectorAll('.rz button')].find(x => x.textContent === cz); if (r) r.click(); else B(z.id, 'brak przycisku ' + cz); } else { p.value += cz; p.dispatchEvent(new Event('input', { bubbles: true })); } } if (p.value !== f.v[0]) B(z.id, `nazwa „${p.value}” zamiast „${f.v[0]}”`); continue;

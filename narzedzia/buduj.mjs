@@ -36,7 +36,7 @@ export function inline(s) {
   s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/~([^~\s]+)~/g, '<sub>$1</sub>');
   s = s.replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
   s = s.replace(/([\d⁰¹²³⁴⁵⁶⁷⁸⁹]) (?=(?:%|g|kg|mg|u|cm³|dm³|m³|cm|mm|nm|pm|°C|K|eV|t|min|h|s|lat|dni|g\/cm³|g\/dm³)(?![\wąćęłńóśźż]))/g, '$1\u00a0');
-  s = s.replace(/ · 10(?=[⁻⁰¹²³⁴⁵⁶⁷⁸⁹])/g, '\u00a0·\u00a010');
+  s = s.replace(/(\d) : (?=\d)/g, '$1\u00a0:\u00a0').replace(/ · 10(?=[⁻⁰¹²³⁴⁵⁶⁷⁸⁹])/g, '\u00a0·\u00a010');
   return s.replace(/\u0001(\d+)\u0001/g, (_, i) => chem[+i]);
 }
 
@@ -54,7 +54,7 @@ export function bloki(txt) {
     if (/^[!>?] /.test(l)) { const z = l[0]; let t = l.slice(2); i++; while (i < L.length && L[i].startsWith(z + ' ')) { const n = L[i++].slice(2); t += (/^(- |\d+\. |\||%% )/.test(n) ? '\n' : '\n\n') + n; } out += `<aside class="${{ '!': 'pul', '>': 'zap', '?': 'poza' }[z]}">${z === '?' ? '<h3>Poza programem konkursu</h3>' : ''}${bloki(t)}</aside>`; continue; }
     if (l.startsWith('|')) { const W = []; while (i < L.length && L[i].startsWith('|')) W.push(L[i++].slice(1).replace(/\|\s*$/, '').split('|').map(c => inline(c.trim()))); out += `<div class="tab"><table><thead><tr>${W[0].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${W.slice(1).map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; continue; }
     if (l.startsWith(':::')) { const B = []; i++; while (i < L.length && !L[i].startsWith(':::')) B.push(L[i++]); i++; const [q, a] = B.join('\n').split(/\n---\n/); out += `<section class="prz"><h3>Przykład</h3>${bloki(q)}<details><summary>Pokaż rozwiązanie</summary>${bloki(a || '')}</details></section>`; continue; }
-    const R1 = /^`[^`]*(->|<=>)[^`]*`/; if (R1.test(l)) { out += `<p class="rown">${inline(l)}</p>`; i++; continue; }
+    const R1 = /^`[^`]*(->|<=>)[^`]*`/; if (R1.test(l) && !/^`[^`]*`.*[.:] \S/.test(l) && l.replace(R1, '').length < 60) { out += `<p class="rown">${inline(l)}</p>`; i++; continue; }
     let t = l; i++;
     while (i < L.length && L[i].trim() && !/^(%% |##|- |\d+\. |[!>?] |\||:::)/.test(L[i]) && !R1.test(L[i])) t += ' ' + L[i++].trim();
     out += `<p>${inline(t)}</p>`;
@@ -83,7 +83,7 @@ export function zadania(txt, pref) {
       if (typ === 'abcd' && (m = l.match(/^([-*]) (.*)$/))) opcje.push([m[1] === '*', m[2]]);
       else if (typ === 'pf' && (m = l.match(/^([PF])\| (.*)$/))) zd.push([m[1] === 'P', m[2]]);
       else if (typ === 'pary' && (m = l.match(/^(.*?) => (.*)$/))) pary.push([m[1].trim(), m[2].trim()]);
-      else if (typ === 'pola' && (m = l.match(/^=([ltrwo]) (?:\[([^\]]*)\] )?(.*)$/))) pola.push([m[1], m[2] || '', m[3].trim()]);
+      else if (typ === 'pola' && (m = l.match(/^=([ltrwog]) (?:\[([^\]]*)\] )?(.*)$/))) pola.push([m[1], m[2] || '', m[3].trim()]);
       else if (typ === 'pola' && (m = l.match(/^licz: (.*)$/))) pola[pola.length - 1][3] = m[1];
       else if ((m = l.match(/^\$ (\d): (.*)$/))) krit.push([+m[1], m[2]]);
       else tresc.push(l);
@@ -102,6 +102,15 @@ export function zadania(txt, pref) {
       if (!pola.length) blad('brak pól odpowiedzi');
       z.f = pola.map(([k, e, w, li]) => {
         const f = { k, e: inline(e) };
+        if (k === 'g') { // wykres do narysowania: „x=Czas, min;0;6;1;1 y=Objętość, cm³;0;300;50;5 skala=20,50,100 inne=Masa, g linia=krzywa | 0,0 1,110”
+          const m = w.match(/^x=(.*?) y=(.*?)(?: skala=([\d.,]+))?(?: inne=(.*?))?(?: linia=(krzywa|odcinki|brak))? \| (.*)$/); if (!m) { blad('nie rozumiem wykresu: ' + w); return f; }
+          const os = s => { const [t, a, b, kr, n] = s.split(';'); return { t: t.trim(), a: +a, b: +b, k: +kr, n: +(n || 1) }; }; f.x = os(m[1]); f.y = os(m[2]);
+          f.t = [...new Set([f.x.t, f.y.t, ...(m[4] || '').split(' / ').filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'pl')); f.x.t = f.t.indexOf(f.x.t); f.y.t = f.t.indexOf(f.y.t);
+          if (m[3]) { f.s = m[3].split(',').map(Number); if (!f.s.includes(f.y.k)) blad('wśród skal brakuje poprawnej'); }
+          f.ln = { krzywa: 'k', odcinki: 'o', brak: '' }[m[5] || 'krzywa']; f.v = m[6].trim().split(' ').map(q => q.split(',').map(Number));
+          const cal = v => Math.abs(v - Math.round(v)) < 1e-6; for (const [x, y] of f.v) if (!cal((x - f.x.a) / (f.x.k / f.x.n)) || !cal((y - f.y.a) / (f.y.k / f.y.n / 2)) || x < f.x.a || x > f.x.b || y < f.y.a || y > f.y.b) blad(`punkt ${x},${y} nie leży na siatce`);
+          if (new Set(f.v.map(q => q[0])).size !== f.v.length) blad('dwa punkty nad tą samą wartością'); if (f.t.length < 3) blad('za mało podpisów osi do wyboru'); return f;
+        }
         if (k === 'l') {
           const [wart, t] = w.split(/\s*±\s*/); const x = liczba(wart); f.v = x.v; f.u = x.u; if (t) f.tol = +t.replace(',', '.'); f.w = inline(wart);
           if (li) { const tol = f.tol ?? Math.max(Math.abs(f.v) * .005, 1e-9); for (const tab of [0, 1]) { stat.licz++; const y = oblicz(li, tab); if (!(Math.abs(y - f.v) <= tol + 1e-9)) blad(`wynik ${f.v} ≠ ${(+y).toPrecision(6)} (${tab ? 'masy całkowite' : 'masy z tablicy'}), tolerancja ${tol}`); } } else uwagi.push(id + ': liczba bez kontroli');

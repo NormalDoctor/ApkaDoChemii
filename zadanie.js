@@ -3,18 +3,20 @@ import { h, tekst, pkt } from './dom.js';
 import { sprawdzRownanie, sprawdzIlosc, sprawdzTekst, sprawdzWzor, szescienne } from './chem.js';
 import { poleWzoru, poleLiczby, poleNazwy, wzoryDoTekstu, zamknij } from './klawiatura.js';
 import { linijka } from './linijka.js';
+import { poleWykresu, sprawdzWykres, gotowy } from './rysuj.js';
 const LIT = 'ABCD';
 export const NA_KARTCE = '(rozwiązanie na kartce)';
 export const puste = z => z.typ === 'pf' ? z.z.map(() => null) : z.typ === 'wybor' ? z.l.map(() => null) : z.typ === 'pary' ? z.l.map(() => null) : z.typ === 'pola' ? z.f.map(() => '') : z.typ === 'otwarte' ? '' : null;
 export const czyPuste = (z, o) => o == null || (Array.isArray(o) ? o.every(x => x == null || x === '') : o === '');
 const jest = x => x != null && String(x).trim() !== '';
-export const czyPelne = (z, o) => z.typ === 'otwarte' || (Array.isArray(o) ? o.every(jest) : jest(o));
+const pelnePole = (z, i, v) => z.f?.[i]?.k === 'g' ? gotowy(z.f[i], v) : jest(v);
+export const czyPelne = (z, o) => z.typ === 'otwarte' || (Array.isArray(o) ? o.every((v, i) => pelnePole(z, i, v)) : jest(o));
 
 // zwraca {el, odp(), pokaz(ocena), zablokuj(), wskaz(), dopisz}; wskaz() zaznacza puste miejsca i podaje ich liczbę, dopisz(tekst) jest tylko w zadaniach otwartych
 export function zadanie(z, { odp, zmiana = () => { }, kartka } = {}) {
   let o = odp ?? puste(z), dopisz = null; if (Array.isArray(o)) o = [...o];
   const q = h('div.q.tresc', { html: z.q }), cialo = h('div'), el = h('div.zad', {}, q, cialo), pokazy = [], miejsca = [];
-  const pelne = i => jest(i == null ? o : o[i]), miejsce = (i, e) => { miejsca.push([i, e]); return e; };
+  const pelne = i => i == null ? jest(o) : pelnePole(z, i, o[i]), miejsce = (i, e) => { miejsca.push([i, e]); return e; };
   const zm = () => { miejsca.forEach(([i, e]) => { if (pelne(i)) e.classList.remove('brak'); }); zmiana(o); };
   // przyciski, z których wybiera się jeden
   const wybor = (opcje, jaki, ustaw, atr = () => ({})) => { const B = opcje.map((t, k) => h('button', { type: 'button', role: 'radio', 'aria-checked': jaki(k), ...atr(k), onclick: () => { ustaw(k); B.forEach((x, n) => x.setAttribute('aria-checked', n === k)); zm(); } }, t)); return B; };
@@ -36,7 +38,9 @@ export function zadanie(z, { odp, zmiana = () => { }, kartka } = {}) {
   } else if (z.typ === 'pary') pary();
   else if (z.typ === 'pola') {
     cialo.append(h('div.pola', {}, z.f.map((f, i) => {
-      const wpis = v => { o[i] = v; zm(); }, k = h('div.oc'), wzor = f.k === 'r' || f.k === 'w';
+      const wpis = v => { o[i] = v; zm(); }, k = h('div.oc');
+      if (f.k === 'g') { const g = poleWykresu(f, o[i], wpis, wybor); pokazy.push(oc => { const c = oc.cz[i]; g.pokaz(c); k.className = 'oc ' + (c.ok ? 'ok' : 'nie'); k.textContent = c.ok ? '✓ dobrze' : '✗ ' + c.msg; }); return miejsce(i, h('div.pole', {}, g.el, k)); }
+      const wzor = f.k === 'r' || f.k === 'w';
       const nazwa = h('span', { html: f.e || (f.k === 'r' ? 'Równanie reakcji' : f.k === 'w' ? 'Wzór' : f.k === 'l' ? (f.u ? 'Wynik z jednostką' : 'Wynik') : 'Odpowiedź') });
       const wynik = oc => { const c = oc.cz[i]; k.className = 'oc ' + (c.ok ? 'ok' : 'nie'); k.innerHTML = (c.ok ? '✓ dobrze' : '✗ ') + (c.msg ? (c.ok ? '. ' : '') + c.msg.replace(/</g, '&lt;') + ' ' : ' ') + (c.ok ? '' : `Poprawnie: <b>${f.w}</b>`); };
       if (f.o) { // krótka odpowiedź z kilku możliwych: dotknięcie zamiast pisania
@@ -73,7 +77,7 @@ export function zadanie(z, { odp, zmiana = () => { }, kartka } = {}) {
   return {
     el, odp: () => o, dopisz,
     wskaz() { const B = miejsca.filter(([i]) => !pelne(i)); miejsca.forEach(m => m[1].classList.toggle('brak', B.includes(m))); if (B.length) { el.zaznacz?.(B[0][0]); B[0][1].scrollIntoView({ block: 'center', behavior: 'smooth' }); } return B.length; },
-    zablokuj() { zamknij(); el.querySelectorAll('.wzk,.rz').forEach(x => x.remove()); el.querySelectorAll('.brak').forEach(x => x.classList.remove('brak')); el.querySelectorAll('button:not(.lin),textarea,input').forEach(x => { x.disabled = true; }); },
+    zablokuj() { zamknij(); el.classList.add('stop'); el.querySelectorAll('.wzk,.rz').forEach(x => x.remove()); el.querySelectorAll('.brak').forEach(x => x.classList.remove('brak')); el.querySelectorAll('button:not(.lin),textarea,input').forEach(x => { x.disabled = true; }); },
     pokaz(oc) { this.zablokuj(); pokazy.forEach(f => f(oc)); },
   };
 }
@@ -86,8 +90,8 @@ export function ocen(z, o) { // {p, samo, cz}
   if (z.typ === 'wybor') return { p: licz(z.l.map((l, i) => o[i] === l.d)), cz: [] };
   if (z.typ === 'pary') return { p: licz(z.d.map((d, i) => o[i] === d)), cz: [] };
   if (z.typ === 'pola') {
-    const cz = z.f.map((f, i) => { const w = o[i] || ''; return f.k === 'l' ? sprawdzIlosc(w, f) : f.k === 'r' ? (w.trim() ? sprawdzRownanie(w, f.v) : { ok: false, msg: 'Brak odpowiedzi.' }) : f.k === 'w' ? sprawdzWzor(w, f.v) : sprawdzTekst(w, f.v); });
-    const wsz = cz.every(c => c.ok); let p = licz(cz.map(c => c.ok));
+    const cz = z.f.map((f, i) => { const w = o[i] || ''; return f.k === 'g' ? sprawdzWykres(w, f) : f.k === 'l' ? sprawdzIlosc(w, f) : f.k === 'r' ? (w.trim() ? sprawdzRownanie(w, f.v) : { ok: false, msg: 'Brak odpowiedzi.' }) : f.k === 'w' ? sprawdzWzor(w, f.v) : sprawdzTekst(w, f.v); });
+    const wsz = cz.every(c => c.ok); let p = licz(cz.flatMap(c => c.czesci || [c.ok]));
     if (z.k && !wsz) { p = cz.some(c => c.blisko) ? Math.max(0, z.p - 1) : Math.min(p, z.p - 1); if (z.f.length === 1 && !cz[0].blisko) p = 0; return { p, cz, samo: z.p > 1 }; }
     return { p, cz };
   }

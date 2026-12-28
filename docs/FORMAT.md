@@ -1,6 +1,6 @@
 # Format treści (`tresc/*.md`)
 
-Pliki `I-01…I-15` i `II-01…II-15` to tematy, `egz-1…4` próbne egzaminy, `doswiadczenia.md` 15 doświadczeń.
+Pliki `I-01…I-15` i `II-01…II-15` to tematy, `egz-1…6` próbne egzaminy, `doswiadczenia.md` 15 doświadczeń.
 Po zmianie: `npm run buduj` (tworzy `dane/tresc.json` i sprawdza bilans równań oraz wyniki).
 
 Nagłówek tematu: `# Nazwa`, `sym:`, `nr:`, `etap:`, `prog:`, `krotko:`; sekcje `== lekcja`, `== notatka`, `== zadania`.
@@ -22,7 +22,7 @@ Zadanie: `@ typ punkty poziom` + treść + odpowiedzi + `>> wyjaśnienie`.
 - `pf`: `P| zdanie` / `F| zdanie`
 - `wybor`: luki `{zła|*dobra}` w treści
 - `pary`: `lewa => prawa`
-- `pola`: `=l [etykieta] 13,3 % ± 0,1` liczba, pod nią `licz: wyrażenie` (kontrola, `M(H2O)` = masa); `=r` równanie; `=w` wzór; `=t` nazwa albo słowo (przy nazwach związków pole dostaje przyciski z wartościowością, jedna literówka nie zabiera punktu); `=o [etykieta] tak | *nie` krótka odpowiedź do dotknięcia, gdy możliwości jest kilka; warianty po ` | `
+- `pola`: `=l [etykieta] 13,3 % ± 0,1` liczba, pod nią `licz: wyrażenie` (kontrola, `M(H2O)` = masa); `=r` równanie; `=w` wzór; `=t` nazwa albo słowo (przy nazwach związków pole dostaje przyciski z wartościowością, jedna literówka nie zabiera punktu); `=g [wykres] x=Czas, min;0;6;1;1 y=Objętość, cm³;0;300;50;5 skala=20,50,100 inne=Masa, g linia=krzywa | 0,0 1,110` wykres do narysowania (osie: `tytuł;od;do;krok;drobne kreski w kroku`, `skala` i `inne` można pominąć, `linia`: krzywa, odcinki albo brak); osie i punkty liczą się osobno; `=o [etykieta] tak | *nie` krótka odpowiedź do dotknięcia, gdy możliwości jest kilka; warianty po ` | `
 - `otwarte`: odpowiedź własna, samoocena
 - kryteria: `$ 2: …`, `$ 1: …`
 

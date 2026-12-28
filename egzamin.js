@@ -4,6 +4,7 @@ import { zadanie, ocen, autoOcena, czyPuste, panelSamo } from './zadanie.js';
 import { stan, zmien, zapiszWynik } from './postep.js';
 import { oknoTablic } from './tablice.js';
 import * as N from './notatki.js';
+import { opisWykresu } from './rysuj.js';
 import * as Notatnik from './notatnik.js';
 import { PROG, MAKS, CZAS_MIN } from './konfiguracja.js';
 const MS = CZAS_MIN * 6e4;
@@ -36,12 +37,30 @@ export const niedokonczone = (T, odswiez) => T.egz.map(E => [E, wToku(E.nr)]).fi
 }));
 const nowy = (E, odswiez) => { const id = `${E.nr}-${Date.now()}`; zmien(s => { s.e[id] = { nr: E.nr, start: Date.now(), koniec: 0, c: 0, o: {}, p: {}, m: Date.now() }; }); wznow(id); odswiez(); scrollTo(0, 0); };
 
+// Prawdziwe arkusze: nazwa, co pominąć, zadania, klucz.
+const KO = 'https://konkursy.kuratorium.waw.pl/ko/form/download/', BANK = 'https://panelkonkursy.mscdn.pl/bank_zadan/', KR = 'https://kuratorium.krakow.pl/wp-content/uploads/', KI = 'https://kuratorium.kielce.pl/wp-content/uploads/';
+const MKO = [
+  ['Rejonowy 2025/2026', 'Najnowszy arkusz. Pomiń zadania z molami i stężeniem molowym.', KO + '58281716p15310o0,2025rejonowychemiaarkuszpdf.html', KO + '58281716p15311o0,2025rejonowychemiamodelpdf.html'],
+  ['Rejonowy 2024/2025', '40 punktów, 90 minut. Pomiń zadania 7, 10 i 21 oraz trzecie zdanie w zadaniu 19.', KO + '6799412187790p15310o0,arkuszchemsprejpdf.html', KO + '6743433p15311o0,modelchemsprej1pdf.html'],
+  ['Rejonowy 2023/2024', '40 punktów, 90 minut. Pomiń zadania 4, 13 i 23 oraz trzecie zdanie w zadaniu 21.', BANK + '2023_2024/arkusz_chem_sp_rej.pdf', BANK + '2023_2024/model_chem_sp_rej.pdf'],
+  ['Rejonowy 2021/2022', '40 punktów, 90 minut. Pomiń zadania 1, 2, 23, 26 i 27.', BANK + '2021_2022/arkusz_chem_sp_rej.pdf', KO + '166557p15311o0,modelchemsprejpdf.html'],
+  ['Szkolny 2025/2026', 'Zakres etapu I.', KO + '771854252p15310o0,2025szkolnychemiaarkuszpdf.html', KO + '771854252p15311o0,2025szkolnychemiamodelpdf.html'],
+  ['Szkolny 2020/2021', '40 punktów, 90 minut, sam arkusz bez klucza. Pomiń zadanie 23.', KO + '33867190686646p15310o0,arkuszchemspszkpdf.html'],
+];
+const INNE = [
+  ['Małopolska, rejonowy 2025/2026', '40 pytań testowych, 90 minut. Pomiń pytania 9, 11, 13, 14, 16 i 17.', KR + '2025/06/malopolski-konkurs-chemiczny-arkusz-na-etap-rejonowy.pdf', KR + '2025/06/etap-rejonowy-klucz.pdf'],
+  ['Małopolska, rejonowy 2024/2025', '40 pytań testowych, 60 minut. Pomiń pytania 10, 14, 31, 32, 33, 34 i 40.', KR + '2024/07/kch_etap_ii_v2-arkusz.pdf', KR + '2024/07/kch_e_ii_schemat.pdf'],
+  ['Świętokrzyskie, rejonowy 2025/2026', '38 punktów, 60 minut, sam arkusz bez klucza.', KI + '2026/06/arkusz-z-zadaniami-konkursowymi-etap-rejonowy-vii-wojewodzki-konkurs-z-chemii-2025-2026.pdf'],
+  ['Świętokrzyskie, rejonowy 2024/2025', '35 punktów, 60 minut, sam arkusz bez klucza. Pomiń zadanie 13.', KI + '2025/02/arkusz-z-zadaniami-etap-rejonowy-vi-wojewodzki-konkurs-z-chemii.pdf'],
+];
+const arkusze = L => h('ul.lista', {}, L.map(([n, opis, zad, klucz]) => h('li.ark', {}, h('b', {}, n), h('span.dim.maly', {}, opis), h('div', {}, [[zad, 'Zadania'], [klucz, 'Klucz']].filter(([a]) => a).map(([a, t]) => h('a', { href: a, target: '_blank', rel: 'noopener', 'aria-label': `${t}: ${n}` }, t))))));
+
 export function lista(T, odswiez) {
   const nd = niedokonczone(T, odswiez);
   return h('div', {}, h('h1', {}, 'Próbne egzaminy'), nd.length ? h('div', { style: 'margin-top:18px' }, nd.map(karta)) : null, h('p', { style: 'margin-top:10px' }, `Każdy ma 90 minut i 40 punktów, jak etap rejonowy. Pewny awans daje 85%, czyli ${PROG} punkty. Rozwiązuj z kartką, kalkulatorem i długopisem.`),
     T.egz.length ? null : h('p.dim', {}, 'Próbne egzaminy pojawią się w następnej wersji.'), h('ul.lista', {}, T.egz.map(E => { const o = ostatni(E.nr)?.[1]; const st = !o ? 'nierozwiązany' : !o.koniec ? 'przerwany' : `${suma(o)} z ${MAKS}${otwarteDoOceny(E, o).length ? ', do dokończenia ocena' : ''}`; return h('li', {}, h('a', { href: `#/egzamin/${E.nr}` }, h('b', {}, `Egzamin ${E.nr}`), h('span.pr', {}, st))); })),
-    h('h2', {}, 'Oryginalne arkusze MKO'), h('p', {}, 'Wydrukuj albo otwórz na drugim ekranie i pisz odręcznie. Potrzebny jest internet. W starszych arkuszach pomiń zadania ze stężeniem molowym i molami: w tym roku to materiał etapu wojewódzkiego.'),
-    h('ul.lista', {}, [['Rejonowy 2025/2026', '58281716p15310o0,2025rejonowychemiaarkuszpdf.html', '58281716p15311o0,2025rejonowychemiamodelpdf.html'], ['Rejonowy 2024/2025', '6799412187790p15310o0,arkuszchemsprejpdf.html', '6743433p15311o0,modelchemsprej1pdf.html'], ['Szkolny 2025/2026', '771854252p15310o0,2025szkolnychemiaarkuszpdf.html', '771854252p15311o0,2025szkolnychemiamodelpdf.html']].map(([n, a, k]) => h('li', {}, h('div.w', {}, h('b', {}, n), h('span', {}, h('a', { href: 'https://konkursy.kuratorium.waw.pl/ko/form/download/' + a, target: '_blank', rel: 'noopener', style: 'display:inline;padding:8px;text-decoration:underline' }, 'zadania'), h('a', { href: 'https://konkursy.kuratorium.waw.pl/ko/form/download/' + k, target: '_blank', rel: 'noopener', style: 'display:inline;padding:8px;text-decoration:underline' }, 'klucz')))))));
+    h('h2', {}, 'Oryginalne arkusze MKO'), h('p', {}, 'Wydrukuj albo otwórz na drugim ekranie i pisz odręcznie. Potrzebny jest internet. Wymienione zadania pomiń: mole i stężenie molowe to w tym roku materiał etapu wojewódzkiego.'), arkusze(MKO),
+    h('h2', {}, 'Arkusze z innych województw'), h('p', {}, 'Dobre na rozgrzewkę i powtórkę. Konkursy mają inny program niż mazowiecki, dlatego część zadań się pomija.'), arkusze(INNE));
 }
 
 export function ekran(T, nr, odswiez) {
@@ -77,9 +96,9 @@ function trwa(E, id, r, odswiez) {
     } }, 'Zakończ egzamin')));
   licz(); setTimeout(tyk, 0); return el;
 }
-const oczysc = s => s.replace(/`!?([^`]*)`/g, '$1').replace(/\[\[(.+?)\/\/(.+?)\]\]/g, '($1)/($2)').replace(/\*\*/g, '').replace(/~([^~\s]+)~/g, '_$1').replace(/^[>!] /gm, '');
+const oczysc = s => s.replace(/`!?([^`]*)`/g, '$1').replace(/\[\[(.+?)\/\/(.+?)\]\]/g, '($1)/($2)').replace(/\*\*/g, '').replace(/~([^~\s]+)~/g, '_$1').replace(/^[>!?] /gm, '');
 const spr = (z, o) => { if (z.typ !== 'pola') return ''; const w = ocen(z, o || []); return '\nSprawdzenie wyniku przez aplikację: ' + z.f.map((f, i) => `${f.e ? f.e.replace(/<[^>]+>/g, '') + ' ' : 'wynik '}${w.cz[i].ok ? 'poprawny' : (o?.[i] || '').trim() ? 'niepoprawny' : 'brak'}`).join(', '); };
-const opisOdp = (z, o) => z.typ === 'otwarte' ? (o || '(na kartce)') : z.f.map((f, i) => `${f.e ? f.e.replace(/<[^>]+>/g, '') + ': ' : ''}${o?.[i] || '(brak)'}`).join('; ');
+const opisOdp = (z, o) => z.typ === 'otwarte' ? (o || '(na kartce)') : z.f.map((f, i) => `${f.e ? f.e.replace(/<[^>]+>/g, '') + ': ' : ''}${f.k === 'g' ? opisWykresu(f, o?.[i]) : o?.[i] || '(brak)'}`).join('; ');
 export function promptDoClaude(E, r) {
   const Z = E.z.filter(z => !autoOcena(z));
   return `Oceń zadania otwarte z próbnego egzaminu z chemii (etap rejonowy konkursu dla szkół podstawowych, woj. mazowieckie). Jesteś surowym egzaminatorem.
