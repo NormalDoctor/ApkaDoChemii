@@ -6,7 +6,16 @@ Po zmianie: `npm run buduj` (tworzy `dane/tresc.json` i sprawdza bilans równań
 Nagłówek tematu: `# Nazwa`, `sym:`, `nr:`, `etap:`, `prog:`, `krotko:`; sekcje `== lekcja`, `== notatka`, `== zadania`.
 
 Tekst: `` `H2SO4` `` wzór, `SO4^2-` ładunek, `^14_6C` nuklid, `->` strzałka, `->[temp.]` warunek, `` `!…` `` celowo błędne równanie,
-`[[a//b]]` ułamek, `x~s~` indeks, `**…**`, `> ` zapamiętaj, `! ` pułapka, `:::` … `---` … `:::` przykład z ukrytym rozwiązaniem, `%% nazwa arg` rysunek z `narzedzia/figury.mjs`, `\-` miejsce, w którym długie słowo może się złamać (wąskie tabele).
+`[[a//b]]` ułamek, `x~s~` indeks, `**…**`, `> ` zapamiętaj, `! ` pułapka, `? ` ramka „Poza programem konkursu”, `:::` … `---` … `:::` przykład z ukrytym rozwiązaniem, `%% nazwa arg` rysunek z `narzedzia/figury.mjs`, `\-` miejsce, w którym długie słowo może się złamać (wąskie tabele).
+
+Rysunki (`%% nazwa arg`), które najczęściej się przydają w zadaniach:
+- `wykres x=Czas, min;0;12;2 y=Temperatura, K;260;400;20 punkty bez proste | nazwa: 0,260 2,290 …` osie `tytuł;od;do;krok`; `punkty` rysuje kropki, `bez` pomija linię, `proste` łączy odcinkami; `x,y,Etykieta` podpisuje punkt
+- `widmo x=Masa atomowa, u;45;51;1 y=Zawartość, %;0;80;20 | 46:8* 47:7` gwiazdka dopisuje wartość nad kreską
+- `kola 100 50 25 | 0 dni ; ; 16 dni` koła rozpadu, puste miejsce to brak podpisu
+- `chromat czolo=8 | A:2:zolty ; X:2+4,8:zolty+niebieski` chromatogram w cm
+- `pikt plomien / łatwopalne ; czaszka` piktogramy: bomba, plomien, utleniacz, butla, zracy, czaszka, wykrzyknik, zdrowie, srodowisko
+- `plomienie Li Na K`, `promienie Na 186 ; Na^+ 102`, `strukt H2SO4 HNO2` (`strukt bez HNO2` bez podpisu), `lewis H2O CO2`
+- `aparat elektroliza|nadwoda|mgpara|waga|wata|wodorowe|zanurzenie|…`, `probowki …`, `alotropia`
 
 Zadanie: `@ typ punkty poziom` + treść + odpowiedzi + `>> wyjaśnienie`.
 - `abcd`: `- zła` / `* dobra` (kolejność tasowana przy budowaniu, `kolej=1` zachowuje)

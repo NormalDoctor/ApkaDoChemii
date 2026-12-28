@@ -209,11 +209,12 @@ export function sprawdzRownanie(wpis, wzorce) {
   try { u = parseEquation(wpis, oczek); } catch (e) { return { ok: false, msg: `Nie mogę odczytać równania: ${e.message}.` }; }
   for (const w of W) {
     let a = mapa(u.L), b = mapa(u.P), c = mapa(w.L), d = mapa(w.P);
-    if ([a, b, c, d].some(m => m['H3O^+'])) { [a, b] = bezH3O(a, b); [c, d] = bezH3O(c, d); }
+    const hydron = (c['H3O^+'] || d['H3O^+']) && !(a['H3O^+'] || b['H3O^+']); if ([a, b, c, d].some(m => m['H3O^+'])) { [a, b] = bezH3O(a, b); [c, d] = bezH3O(c, d); }
     const kl = (x, y) => Object.keys(x).length === Object.keys(y).length && Object.keys(x).every(k => k in y);
     if (kl(a, c) && kl(b, d)) {
       const r = [...Object.keys(c).map(k => a[k] / c[k]), ...Object.keys(d).map(k => b[k] / d[k])];
       if (r.every(x => Math.abs(x - r[0]) < 1e-9)) {
+        if (hydron) return { ok: false, msg: 'To poprawny zapis uproszczony, ale zadanie prosi o zapis z cząsteczką wody i jonem H₃O⁺.' };
         return r[0] === 1 ? { ok: true } : { ok: true, msg: 'Współczynniki da się skrócić. Na konkursie podawaj najmniejsze liczby całkowite.' };
       }
     }

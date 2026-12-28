@@ -35,7 +35,8 @@ export function inline(s) {
   s = s.replace(/\[\[(.+?)\/\/(.+?)\]\]/g, '<span class="ul"><span>$1</span><span>$2</span></span>');
   s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/~([^~\s]+)~/g, '<sub>$1</sub>');
   s = s.replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-  s = s.replace(/(\d) (?=(?:%|g|kg|mg|u|cm³|dm³|m³|°C|t|min|h|s|lat|dni|g\/cm³|g\/dm³)(?![\wąćęłńóśźż]))/g, '$1\u00a0');
+  s = s.replace(/([\d⁰¹²³⁴⁵⁶⁷⁸⁹]) (?=(?:%|g|kg|mg|u|cm³|dm³|m³|cm|mm|nm|pm|°C|K|eV|t|min|h|s|lat|dni|g\/cm³|g\/dm³)(?![\wąćęłńóśźż]))/g, '$1\u00a0');
+  s = s.replace(/ · 10(?=[⁻⁰¹²³⁴⁵⁶⁷⁸⁹])/g, '\u00a0·\u00a010');
   return s.replace(/\u0001(\d+)\u0001/g, (_, i) => chem[+i]);
 }
 
@@ -50,12 +51,12 @@ export function bloki(txt) {
     if (l.startsWith('### ')) { out += `<h3>${inline(l.slice(4))}</h3>`; i++; continue; }
     if (/^- /.test(l)) { lista(/^- /, 'ul'); continue; }
     if (/^\d+\. /.test(l)) { lista(/^\d+\. /, 'ol'); continue; }
-    if (/^[!>] /.test(l)) { const z = l[0]; let t = l.slice(2); i++; while (i < L.length && L[i].startsWith(z + ' ')) { const n = L[i++].slice(2); t += (/^(- |\d+\. |\||%% )/.test(n) ? '\n' : '\n\n') + n; } out += `<aside class="${z === '!' ? 'pul' : 'zap'}">${bloki(t)}</aside>`; continue; }
+    if (/^[!>?] /.test(l)) { const z = l[0]; let t = l.slice(2); i++; while (i < L.length && L[i].startsWith(z + ' ')) { const n = L[i++].slice(2); t += (/^(- |\d+\. |\||%% )/.test(n) ? '\n' : '\n\n') + n; } out += `<aside class="${{ '!': 'pul', '>': 'zap', '?': 'poza' }[z]}">${z === '?' ? '<h3>Poza programem konkursu</h3>' : ''}${bloki(t)}</aside>`; continue; }
     if (l.startsWith('|')) { const W = []; while (i < L.length && L[i].startsWith('|')) W.push(L[i++].slice(1).replace(/\|\s*$/, '').split('|').map(c => inline(c.trim()))); out += `<div class="tab"><table><thead><tr>${W[0].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${W.slice(1).map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; continue; }
     if (l.startsWith(':::')) { const B = []; i++; while (i < L.length && !L[i].startsWith(':::')) B.push(L[i++]); i++; const [q, a] = B.join('\n').split(/\n---\n/); out += `<section class="prz"><h3>Przykład</h3>${bloki(q)}<details><summary>Pokaż rozwiązanie</summary>${bloki(a || '')}</details></section>`; continue; }
     const R1 = /^`[^`]*(->|<=>)[^`]*`/; if (R1.test(l)) { out += `<p class="rown">${inline(l)}</p>`; i++; continue; }
     let t = l; i++;
-    while (i < L.length && L[i].trim() && !/^(%% |##|- |\d+\. |[!>] |\||:::)/.test(L[i]) && !R1.test(L[i])) t += ' ' + L[i++].trim();
+    while (i < L.length && L[i].trim() && !/^(%% |##|- |\d+\. |[!>?] |\||:::)/.test(L[i]) && !R1.test(L[i])) t += ' ' + L[i++].trim();
     out += `<p>${inline(t)}</p>`;
   }
   return out;

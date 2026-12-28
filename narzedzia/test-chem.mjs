@@ -46,7 +46,7 @@ const pisz = x => { let p = ''; for (const c of x) p = ladnie(p + c); return por
 }
 // H₃O⁺ zamiast H⁺
 t('h1', r('HCl + H2O → H3O⁺ + Cl⁻', 'HCl -> H^+ + Cl^-').ok); t('h2', r('H2SO4 + 2H2O -> 2H3O+ + SO42-', 'H2SO4 -> 2H^+ + SO4^2-').ok); t('h3', r('H3O+ + OH- -> 2H2O', 'H^+ + OH^- -> H2O').ok); t('h4', r('CO3^2- + 2H3O^+ -> CO2 + 3H2O', 'CO3^2- + 2H^+ -> CO2 + H2O').ok);
-t('h5', !r('HCl -> H3O+ + Cl-', 'HCl -> H^+ + Cl^-').ok && r('HCl -> H3O+ + Cl-', 'HCl -> H^+ + Cl^-').msg.includes('Atomy')); t('h6', !r('H2SO4 + H2O -> H3O+ + HSO4-', 'H2SO4 -> 2H^+ + SO4^2-').ok); t('h7', !r('Na2O + H2O -> 2NaOH', '2Na + 2H2O -> 2NaOH + H2').ok); t('h8', sprawdzWzor('H3O+', ['H^+']).ok && !sprawdzWzor('H3O+', ['OH^-']).ok);
+t('h5', !r('HCl -> H3O+ + Cl-', 'HCl -> H^+ + Cl^-').ok && r('HCl -> H3O+ + Cl-', 'HCl -> H^+ + Cl^-').msg.includes('Atomy')); t('h6', !r('H2SO4 + H2O -> H3O+ + HSO4-', 'H2SO4 -> 2H^+ + SO4^2-').ok); t('h7', !r('Na2O + H2O -> 2NaOH', '2Na + 2H2O -> 2NaOH + H2').ok); t('h9', r('HNO3 + H2O -> H3O+ + NO3-', 'HNO3 + H2O -> H3O^+ + NO3^-').ok && !r('HNO3 -> H+ + NO3-', 'HNO3 + H2O -> H3O^+ + NO3^-').ok && r('HNO3 -> H+ + NO3-', 'HNO3 + H2O -> H3O^+ + NO3^-').msg.includes('uproszczony')); t('h8', sprawdzWzor('H3O+', ['H^+']).ok && !sprawdzWzor('H3O+', ['OH^-']).ok);
 // kursor postawiony palcem w odstępie wraca do właściwej substancji
 for (const [v, k, o] of [['N + 3H₂', 1, 1], ['N + 3H₂', 2, 1], ['N + 3H₂', 3, 4], ['N + 3H₂', 4, 4], ['N ', 2, 1], ['N + ', 4, 4], ['', 0, 0], ['Ba²⁺ + S', 5, 4], ['2Na', 1, 1]]) t(`kursor ${v}|${k} → ${wlasciwe(v, k)}`, wlasciwe(v, k) === o);
 console.log(fmt('^226_88Ra -> ^222_86Rn + ^4_2He')); console.log(fmt('CuSO4·5H2O ->[temp.] CuSO4 + 5H2O')); console.log(fmt('SO4^2-'), fmt('Na2CO3·xH2O'), fmt('Fe_xO_y'));
