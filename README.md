@@ -40,6 +40,14 @@ Wykres rysuje się w aplikacji (`rysuj.js`): wybiera się podpisy osi i skalę, 
 
 Testy, zestawy zadań i egzaminy zapisują się po każdej zmianie. Po zamknięciu aplikacji na ekranie „Dziś” czekają przyciski „Kontynuuj test” i „Odrzuć test”. Zegar egzaminu stoi, gdy egzamin jest zamknięty. Wyjście do innej aplikacji na mniej niż 15 minut liczy się do czasu.
 
+## Ostatnio zrobione
+
+Postęp → Ostatnio zrobione pokazuje po dniach zestawy zadań, powtórki, test diagnostyczny i egzaminy, także wcześniejsze podejścia. Trzy ostatnie są na ekranie „Dziś”. Po otwarciu widać numery zadań z wynikiem, wpisaną odpowiedź, poprawną odpowiedź, rozwiązanie i notatkę. Filtr „Z błędem” zostawia same pomyłki, a „Popraw zadania z błędem” układa z nich nowy zestaw. „Zadania do poprawy” zbierają błędy ze wszystkich dni. Rozwiązane zadania z jednego tematu są też na stronie tematu.
+
+Odpowiedzi zapisują się od 29 grudnia 2026 (`s.h` w `postep.js`), ostatnie 1000. Przy starszych zadaniach jest tylko wynik i rozwiązanie. Historia przenosi się między urządzeniami razem z postępem, a w ręcznym kodzie jest z niej ostatnie 200 odpowiedzi.
+
+Kod: `historia.js` (lista i ekrany), `przeglad.js` (karta zadania, numery, filtr, poprawa).
+
 ## Treść
 
 Lekcje i zadania są w `tresc/*.md`, format opisuje `docs/FORMAT.md`. Po zmianie:
@@ -50,6 +58,7 @@ npm test        # bilans równań, przeliczenie wyników, zgodność ocen
 node narzedzia/test-dotyk.mjs     # każde zadanie rozwiązane jak na telefonie (wymaga Playwright)
 node narzedzia/test-notatki.mjs   # notatki, rysik i synchronizacja dwóch urządzeń z udawaną bazą
 node narzedzia/test-wykres.mjs    # rysowanie wykresu dotykiem, myszą i strzałkami
+node narzedzia/test-historia.mjs  # ostatnio zrobione: zapis odpowiedzi, przegląd, poprawa, łączenie urządzeń
 ```
 
 Zadania są własne, wzorowane na układzie arkuszy MKO. Oryginalne arkusze są podlinkowane w zakładce Egzaminy.

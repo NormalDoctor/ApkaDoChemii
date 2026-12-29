@@ -8,6 +8,12 @@ const LIT = 'ABCD';
 export const NA_KARTCE = '(rozwiązanie na kartce)';
 export const puste = z => z.typ === 'pf' ? z.z.map(() => null) : z.typ === 'wybor' ? z.l.map(() => null) : z.typ === 'pary' ? z.l.map(() => null) : z.typ === 'pola' ? z.f.map(() => '') : z.typ === 'otwarte' ? '' : null;
 export const czyPuste = (z, o) => o == null || (Array.isArray(o) ? o.every(x => x == null || x === '') : o === '');
+// Zapisana odpowiedź po czasie: treść zadania mogła się zmienić w nowszej wersji, więc najpierw sprawdź, czy ma ten sam kształt.
+export const pasuje = (z, o) => {
+  if (o == null) return true; if (z.typ === 'abcd') return !!z.o[o]; if (z.typ === 'otwarte') return typeof o === 'string';
+  if (!Array.isArray(o) || o.length !== puste(z).length) return false;
+  return o.every((x, i) => z.typ === 'pola' ? typeof x === 'string' : x == null || (z.typ === 'pf' ? typeof x === 'boolean' : !!(z.typ === 'wybor' ? z.l[i].o : z.r)[x]));
+};
 const jest = x => x != null && String(x).trim() !== '';
 const pelnePole = (z, i, v) => z.f?.[i]?.k === 'g' ? gotowy(z.f[i], v) : jest(v);
 export const czyPelne = (z, o) => z.typ === 'otwarte' || (Array.isArray(o) ? o.every((v, i) => pelnePole(z, i, v)) : jest(o));
@@ -39,10 +45,10 @@ export function zadanie(z, { odp, zmiana = () => { }, kartka } = {}) {
   else if (z.typ === 'pola') {
     cialo.append(h('div.pola', {}, z.f.map((f, i) => {
       const wpis = v => { o[i] = v; zm(); }, k = h('div.oc');
-      if (f.k === 'g') { const g = poleWykresu(f, o[i], wpis, wybor); pokazy.push(oc => { const c = oc.cz[i]; g.pokaz(c); k.className = 'oc ' + (c.ok ? 'ok' : 'nie'); k.textContent = c.ok ? '✓ dobrze' : '✗ ' + c.msg; }); return miejsce(i, h('div.pole', {}, g.el, k)); }
+      if (f.k === 'g') { const g = poleWykresu(f, o[i], wpis, wybor); pokazy.push((oc, bez) => { const c = oc.cz[i]; g.pokaz(c); if (bez) return; k.className = 'oc ' + (c.ok ? 'ok' : 'nie'); k.textContent = c.ok ? '✓ dobrze' : '✗ ' + c.msg; }); return miejsce(i, h('div.pole', {}, g.el, k)); }
       const wzor = f.k === 'r' || f.k === 'w';
       const nazwa = h('span', { html: f.e || (f.k === 'r' ? 'Równanie reakcji' : f.k === 'w' ? 'Wzór' : f.k === 'l' ? (f.u ? 'Wynik z jednostką' : 'Wynik') : 'Odpowiedź') });
-      const wynik = oc => { const c = oc.cz[i]; k.className = 'oc ' + (c.ok ? 'ok' : 'nie'); k.innerHTML = (c.ok ? '✓ dobrze' : '✗ ') + (c.msg ? (c.ok ? '. ' : '') + c.msg.replace(/</g, '&lt;') + ' ' : ' ') + (c.ok ? '' : `Poprawnie: <b>${f.w}</b>`); };
+      const wynik = (oc, bez) => { const c = oc.cz[i]; if (bez) { k.innerHTML = `Poprawnie: <b>${f.w}</b>`; k.parentElement.classList.add('bez'); return; } k.className = 'oc ' + (c.ok ? 'ok' : 'nie'); k.innerHTML = (c.ok ? '✓ dobrze' : '✗ ') + (c.msg ? (c.ok ? '. ' : '') + c.msg.replace(/</g, '&lt;') + ' ' : ' ') + (c.ok ? '' : `Poprawnie: <b>${f.w}</b>`); };
       if (f.o) { // krótka odpowiedź z kilku możliwych: dotknięcie zamiast pisania
         const B = wybor(f.o.map(html), n => tekst(f.o[n]) === o[i], n => { o[i] = tekst(f.o[n]); }); pokazy.push(wynik); return miejsce(i, h('div.pole', { role: 'radiogroup', 'aria-label': tekst(f.e) }, nazwa, h('div.wyb', {}, B), k));
       }
@@ -78,7 +84,7 @@ export function zadanie(z, { odp, zmiana = () => { }, kartka } = {}) {
     el, odp: () => o, dopisz,
     wskaz() { const B = miejsca.filter(([i]) => !pelne(i)); miejsca.forEach(m => m[1].classList.toggle('brak', B.includes(m))); if (B.length) { el.zaznacz?.(B[0][0]); B[0][1].scrollIntoView({ block: 'center', behavior: 'smooth' }); } return B.length; },
     zablokuj() { zamknij(); el.classList.add('stop'); el.querySelectorAll('.wzk,.rz').forEach(x => x.remove()); el.querySelectorAll('.brak').forEach(x => x.classList.remove('brak')); el.querySelectorAll('button:not(.lin),textarea,input').forEach(x => { x.disabled = true; }); },
-    pokaz(oc) { this.zablokuj(); pokazy.forEach(f => f(oc)); },
+    pokaz(oc, bez) { this.zablokuj(); pokazy.forEach(f => f(oc, bez)); }, // bez: nie wiadomo, co było wpisane, więc widać tylko poprawną odpowiedź
   };
 }
 

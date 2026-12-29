@@ -1,6 +1,6 @@
 // Przenoszenie postępu i notatek między urządzeniami przez Firestore (REST, bez logowania, dostęp po kodzie): dokument z postępem i po jednym na notatkę.
 import { firebaseConfig } from './konfiguracja.js';
-import { stan, wczytaj, naZmiane, LS } from './postep.js';
+import { stan, wczytaj, naZmiane, przytnij, LS } from './postep.js';
 import * as N from './notatki.js';
 const K = 'chemia.kod', BAZA = globalThis.CHEMIA_BAZA || 'https://firestore.googleapis.com/v1';
 export const dostepna = () => !!(firebaseConfig?.projectId && firebaseConfig?.apiKey) || !!globalThis.CHEMIA_BAZA;
@@ -58,7 +58,8 @@ export function start() {
 // Ręczne przeniesienie: skompresowany postęp jako tekst.
 const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
 export async function doTekstu() {
-  const j = JSON.stringify({ ...stan(), n: {}, nt: await N.teksty() }); if (typeof CompressionStream === 'undefined') return 'CHEMIA0.' + b64(new TextEncoder().encode(j)); // starsze przeglądarki
+  const j = JSON.stringify({ ...stan(), h: przytnij(stan().h, 200), n: {}, nt: await N.teksty() }); // z historii ostatnie 200 odpowiedzi, żeby kod zmieścił się w wiadomości
+  if (typeof CompressionStream === 'undefined') return 'CHEMIA0.' + b64(new TextEncoder().encode(j)); // starsze przeglądarki
   return 'CHEMIA1.' + b64(new Uint8Array(await new Response(new Blob([j]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()));
 }
 export async function zTekstu(t) {
